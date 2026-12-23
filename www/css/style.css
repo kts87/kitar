@@ -388,3 +388,14 @@ body:has(.live-sheet[open]){overflow:hidden}
   #metro{padding:10px}
   .metro-bpm input{width:58px}
 }
+
+/* Keep touch and mouse drags on the page from selecting lesson text. */
+body, body * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+input, textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}

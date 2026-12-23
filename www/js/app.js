@@ -649,3 +649,11 @@ function route() {
 }
 window.addEventListener('hashchange', route);
 route();
+
+// These document-level handlers also cover content rendered after navigation.
+for (const event of ['contextmenu', 'copy', 'cut', 'dragstart']) {
+  document.addEventListener(event, e => e.preventDefault(), true);
+}
+document.addEventListener('selectstart', e => {
+  if (!e.target.closest?.('input, textarea')) e.preventDefault();
+}, true);
