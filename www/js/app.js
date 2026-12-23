@@ -1,7 +1,7 @@
 import * as T from './theory.js';
 import * as P from './practice.js';
 import { SCALE_INFO, TECHNIQUES, PRACTICE, BASICS, FUNCTION_DESC } from './content.js';
-import { $, $$, esc, fmtNote, fmtDeg, store, fretboardSVG, chordDiagramSVG, toast, inlayPanelHTML, bindInlayPanel } from './ui.js';
+import { $, $$, esc, fmtNote, fmtDeg, store, fretboardSVG, chordDiagramSVG, toast } from './ui.js';
 import * as A from './audio.js';
 import { pageLive } from './live.js';
 import { inputPanelHTML, bindInputPanel } from './inputui.js';
@@ -45,18 +45,17 @@ function pageScales(q) {
     <div class="label" id="shapeInfo" aria-live="polite"></div>
     <div id="positions" class="pick-grid" role="group" aria-label="ตำแหน่งสเกล"></div>
     <div class="fb-wrap" id="fb"></div>
-    ${inlayPanelHTML()}
-    <div class="hint" id="picked">แตะโน้ตเพื่อฟังเสียง (A4 = 440 Hz, สาย 6 เปล่า = E2 82.41 Hz)</div>
-  </section>
-  <section class="card">
-    <h2>สเกลและคีย์ <small>(Key & Scale Explorer)</small></h2>
-    <div class="label">โน้ตราก (Root)</div>${rootButtons(S.root, 'root')}
     <div class="label">หมวดสเกล</div>
     <div class="roots" id="families" role="group" aria-label="หมวดสเกล"></div>
     <div class="pick-grid" id="scaleChoices" role="group" aria-label="เลือกสเกล"></div>
     <div class="controls">
       <button class="btn" id="playScale">▶ ฟังสเกล</button>
     </div>
+    <div class="hint" id="picked">แตะโน้ตเพื่อฟังเสียง (A4 = 440 Hz, สาย 6 เปล่า = E2 82.41 Hz)</div>
+  </section>
+  <section class="card">
+    <h2>สเกลและคีย์ <small>(Key & Scale Explorer)</small></h2>
+    <div class="label">โน้ตราก (Root)</div>${rootButtons(S.root, 'root')}
     <div id="scaleInfo"></div>
   </section>`;
   $$('#acc button').forEach((b) => b.classList.toggle('on', +b.dataset.v === +S.flats));
@@ -103,7 +102,7 @@ function pageScales(q) {
     }
     const chromDeg = ['1', 'b2', '2', 'b3', '3', '4', 'b5', '5', 'b6', '6', 'b7', '7'];
     const allLabel = S.labels === 'degree' ? (p) => chromDeg[T.mod(p - S.root, 12)] : null;
-    $('#fb').innerHTML = fretboardSVG({ tuning, marks, showAll: S.showAll && !inPos, flats: S.flats, allLabel });
+    $('#fb').innerHTML = fretboardSVG({ tuning, marks, showAll: S.showAll && !inPos, flats: S.flats, allLabel, showInlays: false });
     if (inPos) {
       const board = $('#fb');
       const bounds = $$('#fb .note:not(.hit)').map(n => n.getBoundingClientRect());
@@ -165,7 +164,6 @@ function pageScales(q) {
   };
   v.querySelector('[data-root]').parentElement.onclick = (e) => { const b = e.target.closest('[data-root]'); if (!b) return; S.root = +b.dataset.root; save(); draw(); };
   bindFretClicks($('#fb'));
-  bindInlayPanel(v, () => draw());
   draw();
 }
 

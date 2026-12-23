@@ -201,10 +201,10 @@ html{scroll-padding-top:100px}
 @media(min-width:960px){
   #view[data-page=quiz]{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px;align-items:start}
   #view[data-page=quiz]>.card{min-width:0}
-  #view[data-page=scales]>.card:nth-child(2){display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1fr);column-gap:32px;align-content:start}
+  #view[data-page=scales]>.card:nth-child(2){display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1fr);column-gap:32px;grid-template-rows:auto auto 1fr;align-items:start}
   #view[data-page=scales]>.card:nth-child(2)>*{grid-column:1;min-width:0}
   #view[data-page=scales]>.card:nth-child(2)>h2{grid-column:1/-1}
-  #view[data-page=scales] #scaleInfo{grid-column:2;grid-row:2/9;border-left:1px solid var(--line);padding-left:26px}
+  #view[data-page=scales] #scaleInfo{grid-column:2;grid-row:2/4;border-left:1px solid var(--line);padding-left:26px}
   #scaleInfo h3{margin-top:10px}
 }
 @media(max-width:599px){

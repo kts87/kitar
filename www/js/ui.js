@@ -25,7 +25,7 @@ export function fretGeometry(maxFret = 24, nutW = 46, first = 74) {
  * Fretboard SVG.
  * marks: Map("s-f" -> {label, cls})  cls: root|scale|chord|dim|cur|next|ok|bad|target
  */
-export function fretboardSVG({ tuning, maxFret = 24, marks = new Map(), showAll = false, flats = false, allLabel = null, minFret = 0 }) {
+export function fretboardSVG({ tuning, maxFret = 24, marks = new Map(), showAll = false, flats = false, allLabel = null, minFret = 0, showInlays = true }) {
   const xs = fretGeometry(maxFret);
   const W = xs[xs.length - 1] + 14, top = 28, gap = 30, H = top + gap * 5 + 34;
   const y = (s) => top + (s - 1) * gap;
@@ -33,7 +33,7 @@ export function fretboardSVG({ tuning, maxFret = 24, marks = new Map(), showAll 
   o += `<defs><linearGradient id="wood" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2a1d14"/><stop offset="1" stop-color="#1b120c"/></linearGradient></defs>`;
   o += `<rect x="${xs[1]}" y="${top - 12}" width="${xs[maxFret + 1] - xs[1]}" height="${gap * 5 + 24}" fill="url(#wood)" rx="4"/>`;
   // markers
-  { const st = inlaySettings(); o += inlaySVG(fretboardInlayBoxes(xs, y(3) + gap / 2, gap, maxFret, st), { ...st, opacity: Math.min(1, st.opacity * 2.2) }); }
+  if (showInlays) { const st = inlaySettings(); o += inlaySVG(fretboardInlayBoxes(xs, y(3) + gap / 2, gap, maxFret, st), { ...st, opacity: Math.min(1, st.opacity * 2.2) }); }
   // frets
   for (let f = 1; f <= maxFret + 1; f++) o += `<line x1="${xs[f]}" x2="${xs[f]}" y1="${top - 12}" y2="${y(6) + 12}" class="${f === 1 ? 'nut' : 'fret'}"/>`;
   // fret numbers
