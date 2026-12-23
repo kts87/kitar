@@ -1,3 +1,4 @@
+import { makeRound, grade, summary } from './trainer.js';
 import { rootButtons, scaleChoicesHTML, bindScalePicker, renderPositions } from './scalePicker.js';
 // ===== โหมด Live: real-time fretboard visualizer =====
 import * as T from './theory.js';
@@ -30,7 +31,9 @@ function bindLiveMetro() {
     mute.textContent = value ? '🔇 เงียบ' : '🔊 เสียง';
     save();
   }
-  metro.onBeat = beat => {
+  let lastBeat;
+  metro.onBeat = (beat,time) => {
+    lastBeat=time;
     Array.from(pulses.children).forEach((el,i)=>el.classList.toggle('active',i===beat));
   };
   function stop() {
@@ -67,7 +70,12 @@ function bindLiveMetro() {
   tempo(saved.bpm);
   drawMeter();
   setMute(!!saved.muted);
-  return stop;
+  function offset(){
+    if(!metro.running || lastBeat==null)return null;
+    const elapsed=A.ac().currentTime-lastBeat;
+    return Math.min(elapsed,Math.abs(60/metro.bpm-elapsed));
+  }
+  return {stop,metro,tempo,offset};
 }
 
 export function pageLive(S) {
@@ -102,6 +110,14 @@ export function pageLive(S) {
           <span id="lvPulses" aria-hidden="true"></span>
         </div>
       </div>
+      <div class="coach">
+        <button class="btn sm" id="trainStart">▶ ฝึกสเกล</button>
+        <select id="trainDirection" aria-label="ทิศทางการฝึก"><option value="up">ขึ้น</option><option value="down">ลง</option><option value="both">ขึ้น–ลง</option></select>
+        <label><input type="checkbox" id="trainAuto"> เพิ่ม 5 BPM เมื่อผ่าน</label>
+        <strong id="trainTarget" aria-live="polite"></strong>
+        <span id="trainFeedback"></span>
+        <progress hidden id="trainProgress" aria-label="โน้ตที่เล่นผ่าน"></progress>
+      </div>
       <div class="hud">
         <div class="hud-note"><div class="big" id="hNote">—</div><div class="sub" id="hOct">เล่นโน้ตบนกีต้าร์</div></div>
         <div class="hud-tuner"><svg viewBox="0 0 120 64" class="tuner"><path d="M10 60 A50 50 0 0 1 110 60" class="tarc"/><line x1="60" y1="10" x2="60" y2="18" class="ttick"/><line id="needle" x1="60" y1="60" x2="60" y2="16" class="tneedle"/><circle cx="60" cy="60" r="4" class="thub"/></svg><div class="sub" id="hCents">±0¢</div></div>
@@ -113,7 +129,7 @@ export function pageLive(S) {
       <div class="lfb-wrap" id="lfb"></div>
       <div class="edge edge-after" id="edgeA"></div>
       <div class="lv-foot">
-        <span class="sub">สัญญาณเข้า</span><span class="meter big"><i id="lvMeter"></i><b id="lvGateMark"></b></span>
+        <span class="sub">สัญญาณเข้า</span><span class="meter big"><i id="lvInputLevel"></i><b id="lvGateMark"></b></span>
         <label>ความไว (Noise gate) <input type="range" id="lvGate" min="0" max="100" value="${gateToSlider(L.gate)}"></label>
         <span class="sub" id="lvKey"></span>
         <span class="fs-only"><button class="btn sm" data-panel="lvPicker" aria-haspopup="dialog">คีย์ / สเกล</button><button class="btn sm" id="lvGo2">🎤</button> <button class="btn sm" id="lvFs2">✕ ออกเต็มจอ</button></span>
@@ -143,6 +159,8 @@ export function pageLive(S) {
       </dialog>
     </div>
     <details class="live-help"><summary>วิธีใช้ Live</summary>
+      <p>เลือกตำแหน่งแล้วกดฝึกสเกล ถ้าเลือกทั้งคอไว้จะเริ่มที่ตำแหน่งแรก เล่นตามจุดสีเขียวทีละโน้ต ระบบรอจนเสียงและอ็อกเทฟตรงกัน ไมค์แยกสายที่ให้ระดับเสียงเดียวกันไม่ได้</p>
+      <p>เปิดเมโทรนอมก่อนเริ่มเพื่อวัดจังหวะ ใช้หูฟังหรือโหมดเงียบเพื่อลดเสียงรบกวน หากเปิดเพิ่ม BPM ให้เล่นถูกอย่างน้อย 90% และตรงจังหวะอย่างน้อย 80% ตลอดรอบ ระบบนับว่าตรงเมื่อจับเสียงได้ภายใน 90 มิลลิวินาทีจากคลิก ความหน่วงของไมค์อาจมีผลต่อคะแนน</p>
       <p>กด ▶ เมโทรนอม เพื่อเริ่มนับจังหวะ ตั้งความเร็ว 30–300 BPM หรือแตะ Tap ตามจังหวะอย่างน้อยสองครั้ง ไฟสีส้มคือจังหวะแรกของห้อง ใน 6/8, 7/8 และ 12/8 หนึ่งคลิกเท่ากับโน้ตเขบ็ตหนึ่งชั้น ถ้าไมค์รับเสียงคลิก ให้ใช้หูฟังหรือปิดเสียงเมโทรนอมแล้วดูไฟแทน</p>
     <p class="muted">วางแท็บเล็ต/มือถือใกล้แอมป์หรือต่อออดิโออินเทอร์เฟซ กด "เริ่มฟัง" แล้วเล่นทีละโน้ต จุดที่เป็นระดับเสียงเดียวกันเป๊ะ (ออกเทฟเดียวกัน) จะสว่างขึ้นทุกตำแหน่ง — เพราะเสียงเดียวกันเล่นได้หลายสาย แอปจึงบอกไม่ได้ว่าคุณเล่นสายไหน ถ้าเลือกบ็อกซ์ จุดในบ็อกซ์จะสว่างเด่นกว่า · สีฟ้า = ในสเกล, สีส้ม = ราก, สีแดง = นอกสเกล · ตรวจจับได้ทีละโน้ต (โมโนโฟนิก) ถ้าดีดคอร์ดจะได้แค่โน้ตเดียวที่เด่นสุด · ปรับ "ความไว" ให้แถบสัญญาณตอนเงียบอยู่ต่ำกว่าขีดขาว</p>
     </details>
@@ -160,6 +178,10 @@ export function pageLive(S) {
     const pcs = notes.map(T.notePc);
     const positions = T.scalePositions(tu, L.root, L.scale);
     renderPositions(L, root, sc, positions);
+    const key=[L.root,L.scale,L.pos,L.tuning,L.minF,L.maxF].join('/');
+    if(key!==shapeKey)finishTraining();
+    shapeKey=key;
+    shape=positions[L.pos]?.notes || [];
     boxSet = L.pos >= 0 ? new Set(positions[L.pos].notes.map((n) => `${n.s}-${n.f}`)) : null;
     pcsDeg = { root, notes, pcs };
     const label = (s, f) => {
@@ -188,6 +210,7 @@ export function pageLive(S) {
     $('#lvPickerTitle').textContent = T.noteName(root) + ' ' + sc.en;
     $('#lvKey').innerHTML = `${fmtNote(T.noteName(root))} ${sc.name} · ${notes.map((n) => fmtNote(T.noteName(n))).join(' ')}`;
     $('#lvLab').value = L.labels; $('#lvOri').value = L.orient; $('#lvAll').checked = L.allFlash;
+    if(round)showTarget();
     saveL();
   };
   const bind = (id, fn) => ($(id).onchange = (e) => { fn(e.target.value); draw(); });
@@ -295,6 +318,7 @@ export function pageLive(S) {
   $('#lfb').addEventListener('scroll', () => requestAnimationFrame(updateEdges), { passive: true });
   const onNote = (midi) => {
     const { c, pos } = light(midi);
+    scoreNote(midi);
     c.inScale ? cnt.in++ : cnt.out++;
     trail.unshift({ midi, inScale: c.inScale, deg: c.degree }); trail.length = Math.min(trail.length, 10);
     $('#hNote').textContent = fmtNote(noteLabel(midi));
@@ -317,8 +341,8 @@ export function pageLive(S) {
   const loop = () => {
     const f = mic.read(L.gate);
     const lvl = levelPct(mic.level);
-    $('#lvMeter').style.width = Math.min(100, lvl) + '%';
-    $('#lvMeter').classList.toggle('open', mic.level >= L.gate);
+    $('#lvInputLevel').style.width = Math.min(100, lvl) + '%';
+    $('#lvInputLevel').classList.toggle('open', mic.level >= L.gate);
     const { onset, current } = tracker.push(f, mic.level);
     if (onset != null) onNote(onset);
     if (current == null && lit.length) { clearLit(); $('#stage').classList.remove('flash-out'); }
@@ -331,13 +355,79 @@ export function pageLive(S) {
     raf = requestAnimationFrame(loop);
   };
   const keepAwake = async () => { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wake = await navigator.wakeLock.request('screen'); } catch {} };
-  const stopMetro = bindLiveMetro();
+  const clock = bindLiveMetro();
+  const train = $('#trainStart'), direction = $('#trainDirection');
+  let round=null, shape=[], shapeKey='', targetDot;
+  function finishTraining(message=''){
+    targetDot?.classList.remove('goal');
+    targetDot=null;
+    round=null;
+    train.textContent='▶ ฝึกสเกล';
+    direction.disabled=false;
+    $('#trainTarget').textContent=message;
+    $('#trainProgress').hidden=true;
+    $('#trainFeedback').textContent='';
+  }
+  function showTarget(){
+    targetDot?.classList.remove('goal');
+    const n=round.targets[round.index];
+    const progress=$('#trainProgress');
+    progress.hidden=false;
+    progress.max=round.targets.length;
+    progress.value=round.index;
+    $('#trainTarget').textContent=`${round.index+1}/${round.targets.length} · ${T.pcName(n.midi%12,L.flats)}${Math.floor(n.midi/12)-1} · สาย ${n.s} เฟรต ${n.f}`;
+    targetDot=dots.get(`${n.s}-${n.f}`);
+    targetDot.classList.add('goal');
+    const wrap=$('#lfb'), r=targetDot.getBoundingClientRect(), w=wrap.getBoundingClientRect();
+    if(r.top<w.top||r.bottom>w.bottom) wrap.scrollTop+=(r.top+r.bottom-w.top-w.bottom)/2;
+  }
+  function scoreNote(midi){
+    if(!round)return;
+    const result=grade(round,midi,clock.offset());
+    const status=$('#trainFeedback');
+    status.dataset.result=result;
+    status.textContent=result==='miss'?'ลองอีกครั้ง':result==='offbeat'?'โน้ตถูก · จังหวะคลาด':'✓ ถูกต้อง';
+    if(round.index<round.targets.length){showTarget();return;}
+    const {accuracy,rhythm,advance}=summary(round);
+    const increase=advance && $('#trainAuto').checked && clock.metro.bpm<300;
+    if(increase)clock.tempo(clock.metro.bpm+5);
+    const msg=`จบรอบ · แม่น ${accuracy}% · ผิด ${round.misses} ครั้ง`+
+      (rhythm==null?'':` · ตรงจังหวะ ${rhythm}%`)+(increase?` · เพิ่มเป็น ${clock.metro.bpm} BPM`:'');
+    finishTraining(msg);
+  }
+  train.onclick=async()=>{
+    if(round){finishTraining();return;}
+    if(L.pos<0){L.pos=0;draw();}
+    if(!shape.length || shape.some(n=>!dots.has(`${n.s}-${n.f}`) || n.f<L.minF || n.f>L.maxF)){
+      $('#trainTarget').textContent='เลือกช่วงเฟรตให้ครอบคลุมตำแหน่งนี้ในตั้งค่า';
+      return;
+    }
+    const requestedShape = shapeKey;
+    if(!mic){
+      train.disabled=true;
+      await $('#lvGo').onclick();
+      train.disabled=false;
+    }
+    if(!mic || !train.isConnected || shapeKey!==requestedShape)return;
+    round=makeRound(shape,direction.value);
+    train.textContent='■ จบการฝึก';
+    direction.disabled=true;
+    showTarget();
+  };
+
   const onVis = () => { if (mic && document.visibilityState === 'visible') keepAwake(); };
   document.addEventListener('visibilitychange', onVis);
-  const stop = () => { cancelAnimationFrame(raf); if (mic) mic.stop(); mic = null; clearLit(); if (wake) { wake.release().catch(() => {}); wake = null; } $('#lvGo').textContent = '🎤 เริ่มฟัง'; $('#lvGo').classList.add('primary'); $('#lvGo2').textContent = '🎤 เริ่มฟัง'; };
+  const stop = () => { finishTraining(); cancelAnimationFrame(raf); if (mic) mic.stop(); mic = null; clearLit(); if (wake) { wake.release().catch(() => {}); wake = null; } $('#lvGo').textContent = '🎤 เริ่มฟัง'; $('#lvGo').classList.add('primary'); $('#lvGo2').textContent = '🎤 เริ่มฟัง'; };
   $('#lvGo').onclick = async () => {
     if (mic) return stop();
-    try { mic = new A.Mic(); await mic.start(); } catch (err) { mic = null; toast('ใช้ไมค์ไม่ได้ (' + (err.name || 'error') + ') — กรุณาอนุญาตไมโครโฟนในเบราว์เซอร์'); return; }
+    const startButton=$('#lvGo');
+    if(startButton.disabled)return;
+    startButton.disabled=true;
+    const input=new A.Mic();
+    try { await input.start(); } catch (err) { startButton.disabled=false; input.stop(); toast('ใช้ไมค์ไม่ได้ (' + (err.name || 'error') + ') — กรุณาอนุญาตไมโครโฟนในเบราว์เซอร์'); return; }
+    startButton.disabled=false;
+    if(!startButton.isConnected){input.stop();return;}
+    mic=input;
     if (mic.fellBack) toast('ไม่พบอุปกรณ์อินพุตที่เลือกไว้ — ใช้อุปกรณ์เริ่มต้นแทน');
     $('#lvGo').textContent = '■ หยุดฟัง'; $('#lvGo').classList.remove('primary'); $('#lvGo2').textContent = '■ หยุด'; keepAwake(); loop();
     if (curOrient === 'portrait' && window.innerWidth < 700 && !document.fullscreenElement) $('#stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -360,7 +450,7 @@ export function pageLive(S) {
   const unbindIn = bindInputPanel(v, { getMic: () => mic, restart: async () => { stop(); await $('#lvGo').onclick(); } });
   draw(); gateMark();
   window.__liveTest = { onNote, light, L, draw }; // used by automated headless checks
-  return () => { stopMetro(); stop(); unbindIn(); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('resize', onResize); document.removeEventListener('fullscreenchange', onResize); delete window.__liveTest; };
+  return () => { clock.stop(); stop(); unbindIn(); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('resize', onResize); document.removeEventListener('fullscreenchange', onResize); delete window.__liveTest; };
 }
 // gate slider is logarithmic: 0 → 0.001 RMS, 100 → 0.1 RMS
 function sliderToGate(x) { return 0.001 * Math.pow(100, x / 100); }

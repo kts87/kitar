@@ -424,3 +424,19 @@ input, textarea {
   #lvPulses{gap:2px;min-width:58px}
   .live-rhythm{flex-wrap:wrap}
 }
+
+/* Guitar tone and guided practice */
+.tone-row,.coach{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0}
+.tone-row a{color:var(--mut);font-size:.8rem}
+.coach{padding:9px;background:#101c26;border:1px solid #254251;border-radius:12px;font-size:.9rem}
+.coach label{font-size:.84rem}
+.coach input,.coach progress{accent-color:var(--grn)}
+.coach progress{width:100%;height:7px}
+#trainStart{color:#88f3cd;border-color:#38846f;background:#102f29}
+#trainTarget{color:#b7e4ff}
+#trainFeedback[data-result=correct]{color:#66efbe}
+#trainFeedback[data-result=miss]{color:#ff837c}
+#trainFeedback[data-result=offbeat]{color:#ffce66}
+#lfb .ld.goal .core{fill:#52ffad;stroke:#dcfff2;stroke-width:3;opacity:1;filter:drop-shadow(0 0 6px #52ffad)}
+#lfb .ld.goal text{fill:#032518;opacity:1}
+@media(max-height:560px){.stage:fullscreen{overflow:auto;justify-content:start}.stage:fullscreen .lfb-wrap{min-height:150px}}

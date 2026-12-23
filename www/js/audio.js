@@ -1,3 +1,4 @@
+import { sampleFor } from './tones.js';
 // ===== Web Audio: plucked-string synth, metronome, microphone pitch tracking =====
 import { midiToFreq } from './theory.js';
 import { detectPitch, ksRender } from './practice.js';
@@ -10,6 +11,8 @@ export function ac() {
 }
 const cache = new Map();
 function pluckBuffer(midi) {
+  const sample = sampleFor(midi);
+  if (sample) return sample;
   if (cache.has(midi)) return cache.get(midi);
   const c = ac(), sr = c.sampleRate;
   const r = ksRender(midiToFreq(midi), sr, Math.floor(sr * 2.5));
@@ -74,7 +77,7 @@ export class Metronome {
     }
   }
   raf() {
-    const loop = () => { const now = ac().currentTime; while (this.queue.length && this.queue[0].t <= now) { const q = this.queue.shift(); if (q.isBeat && this.onBeat) this.onBeat(q.beat); } if (this.running) this.rafId = requestAnimationFrame(loop); };
+    const loop = () => { const now = ac().currentTime; while (this.queue.length && this.queue[0].t <= now) { const q = this.queue.shift(); if (q.isBeat && this.onBeat) this.onBeat(q.beat, q.t); } if (this.running) this.rafId = requestAnimationFrame(loop); };
     this.rafId = requestAnimationFrame(loop);
   }
 }

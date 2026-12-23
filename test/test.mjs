@@ -10,6 +10,40 @@ const ok = (cond, msg) => { if (cond) pass++; else { fail++; fails.push(msg); } 
 const eq = (a, b, msg) => ok(JSON.stringify(a) === JSON.stringify(b), `${msg}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);
 const sect = (n) => console.log('▸ ' + n);
 const N = T.noteName, pn = T.parseNote;
+import { makeRound, grade, summary } from '../www/js/trainer.js';
+import { readFileSync } from 'node:fs';
+
+sect('Guided scale training');
+const exercise = T.scalePositions(T.STD,9,'minpent')[0].notes;
+const run = makeRound(exercise,'both');
+eq(run.targets.length,23,'ascending and descending share highest note');
+eq(run.targets[0],run.targets.at(-1),'return to start');
+eq(makeRound(exercise,'down').targets[0],exercise.at(-1),'descending start');
+eq(grade(run,45+12),'miss','same pitch class in wrong octave');
+eq(run.index,0,'wait on miss');
+eq(grade(run,45,.091),'offbeat','correct note outside timing window');
+for (const target of run.targets.slice(1)) grade(run,target.midi,.04);
+eq(summary(run),{accuracy:96,rhythm:96,advance:true},'advance after a passing round');
+eq(grade(run,45),undefined,'ignore events after completion');
+const untimed = makeRound(exercise,'up');
+for (const target of untimed.targets) grade(untimed,target.midi);
+eq(summary(untimed),{accuracy:100,rhythm:null,advance:false},'untimed practice does not increase BPM');
+for(const id of ['ionian','majpent','minpent','blues','harmmin']){
+  for(let root=0;root<12;root++){
+    for(const shape of T.scalePositions(T.STD,root,id)){
+      const {targets}=makeRound(shape.notes,'up');
+      ok(targets.every(n=>n.midi===T.midiAt(T.STD,n.s,n.f)),id+' matches target pitches');
+    }
+  }
+}
+sect('Guitar sound banks');
+for(const tone of ['acoustic','clean','crunch','distortion']){
+  const clips=JSON.parse(readFileSync(new URL('../www/tones/'+tone+'.json',import.meta.url),'utf8'));
+  for(let midi=33;midi<=93;midi+=3){
+    const clip=Buffer.from(clips[midi],'base64');
+    ok(clip.length>4000 && clip[0]===255 && (clip[1]&224)===224,tone+' MP3 '+midi);
+  }
+}
 import { findGrip, grips, strokes } from '../www/js/grip.js';
 sect('Chord hand and playback');
 const libraryShapes = new Set(T.CHORD_TYPES.filter(t=>!t.hidden).flatMap(t=>

@@ -1,3 +1,4 @@
+import { mountTonePicker } from './tones.js';
 import { bindGrips } from './gripPanel.js';
 import { strokes } from './grip.js';
 import { rootButtons, scaleChoicesHTML, positionsHTML, bindScalePicker, renderPositions } from './scalePicker.js';
@@ -45,6 +46,7 @@ function pageScales(q) {
       <div class="seg" id="lab"><button data-v="name">ชื่อโน้ต</button><button data-v="degree">ขั้น (Degree)</button></div>
       <div class="seg" id="mode"><button data-v="all">แสดงทุกโน้ต</button><button data-v="scale">เฉพาะสเกล</button></div>
     </div>
+    <div id="scaleSound"></div>
     ${positionsHTML}
     <div class="fb-wrap" id="fb"></div>
     ${scaleChoicesHTML}
@@ -165,6 +167,7 @@ function pageChords() {
   v.innerHTML = `<section class="card"><h2>คลังคอร์ดยอดนิยม <small>(Chord Library)</small></h2>
     <div class="label">โน้ตราก (Root)</div>${rootButtons(S.chordRoot, 'croot')}
     <div class="label">ชนิดคอร์ด</div><div class="roots">${types.map((c) => `<button class="chip" data-ct="${c.id}">${c.sym || 'maj'}</button>`).join('')}</div>
+    <div id="chordSound"></div>
     <div id="chordOut"></div>
     <p class="muted">ทุกรูปคอร์ดถูกตรวจด้วยโปรแกรม: โน้ตที่ได้จากการกดต้องตรงกับชุดโน้ตของคอร์ด และโน้ตเบสต้องเป็นราก (จูนมาตรฐาน) · E-shape = รากอยู่สาย 6, A-shape = รากอยู่สาย 5 · ● สีส้ม = ราก</p></section>`;
   let closeGrip;
@@ -398,6 +401,7 @@ function pagePlay(q) {
   const st = { ex: q.ex && P.EX_BY_ID[q.ex] ? q.ex : 'pent', key: q.key != null ? +q.key : 9, box: 0, pos: q.pos != null ? +q.pos : 1, prog: 'I-V-vi-IV', bpm: 70, loop: true, demo: true, mic: null, running: false };
   st.bpm = P.EX_BY_ID[st.ex].bpm;
   v.innerHTML = `<section class="card"><h2>ฝึกเล่นตาม <small>(Live Play-along)</small></h2>
+    <div id="playSound"></div>
     <div class="controls">
       <label>แบบฝึกหัด <select id="ex">${P.EXERCISES.map((e) => `<option value="${e.id}" ${e.id === st.ex ? 'selected' : ''}>[${e.cat}] ${e.name}</option>`).join('')}</select></label>
       <label id="o-key">คีย์ <select id="key">${[...Array(12).keys()].map((p) => `<option value="${p}" ${p === st.key ? 'selected' : ''}>${ROOT_LABEL(p)}</option>`).join('')}</select></label>
@@ -644,6 +648,8 @@ function route() {
   });
   $('#view').dataset.page = path || 'scales';
   cleanup = r[1](q) || null;
+  const toneHost = $('#scaleSound') || $('#chordSound') || $('#playSound');
+  if (toneHost) mountTonePicker(toneHost);
   document.title = `${r[0]} · KITAR`;
   if (!q.t) window.scrollTo(0, 0);
 }

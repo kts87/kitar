@@ -1,4 +1,6 @@
 # ทฤษฎีกีต้าร์ไฟฟ้า KITAR
+รุ่น **v1.0.0** · [ฝึกสเกลใน Live](https://kitar.vasperklaye.workers.dev/#/live) · [ดูวิธีใช้และเครดิตเสียง](RELEASES.md)
+
 Static SPA (plain ES modules, no build) in `www/`. Live: [เปิด KITAR](https://kitar.vasperklaye.workers.dev/)
 
 [แผนพัฒนาเสียงกีตาร์และมือ 3D ในคลังคอร์ด](ROADMAP.md)
