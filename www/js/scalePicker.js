@@ -38,7 +38,7 @@ export function bindScalePicker(state, onChange) {
     state.pos = -1;
     $$('#scaleChoices button').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
     onChange('scale');
-    $('#shapeInfo').scrollIntoView({ block: 'center' });
+    if (!button.closest('dialog')) $('#shapeInfo').scrollIntoView({ block: 'center' });
   };
   $('#positions').onclick = e => {
     const button = e.target.closest('[data-shape]');

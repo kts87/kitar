@@ -1,4 +1,4 @@
-import { rootButtons, scaleChoicesHTML, positionsHTML, bindScalePicker, renderPositions } from './scalePicker.js';
+import { rootButtons, scaleChoicesHTML, bindScalePicker, renderPositions } from './scalePicker.js';
 // ===== โหมด Live: real-time fretboard visualizer =====
 import * as T from './theory.js';
 import * as P from './practice.js';
@@ -9,25 +9,20 @@ import { inputPanelHTML, bindInputPanel } from './inputui.js';
 
 
 export function pageLive(S) {
-  const L = Object.assign({ root: S.root ?? 9, scale: S.scale ?? 'minpent', tuning: S.tuning ?? 'std', pos: -1, minF: 0, maxF: 24, labels: 'degree', gate: 0.005, orient: 'auto', allFlash: true, flats: S.flats }, store.get('live', {}));
+  const L = Object.assign({ root: S.root ?? 9, scale: S.scale ?? 'minpent', tuning: S.tuning ?? 'std', pos: -1, minF: 0, maxF: 24, labels: 'note', gate: 0.005, orient: 'auto', allFlash: true, flats: S.flats }, store.get('live', {}));
   if (!('allFlash' in store.get('live', {})) && L.gate > 0.005) L.gate = 0.005; // migrate older, stricter default gate
   const saveL = () => store.set('live', { root: L.root, scale: L.scale, tuning: L.tuning, pos: L.pos, minF: L.minF, maxF: L.maxF, labels: L.labels, gate: L.gate, orient: L.orient, allFlash: L.allFlash });
   const v = $('#view');
   v.innerHTML = `<section class="card live-page">
     <div class="live-head"><h2>โหมด Live <small>(Live Fretboard Visualizer)</small></h2>
       <div class="controls"><button class="btn primary" id="lvGo">🎤 เริ่มฟัง</button><button class="btn" id="lvFs">⛶ เต็มจอ</button><button class="btn" id="lvReset">รีเซ็ตตัวนับ</button></div></div>
-    <div class="controls live-ctl">
-      <label>จูนสาย <select id="lvTun">${T.TUNINGS.map((t) => `<option value="${t.id}" ${t.id === L.tuning ? 'selected' : ''}>${t.name}</option>`).join('')}</select></label>
-      <label>เฟร็ต <select id="lvMin">${[...Array(25).keys()].map((f) => `<option ${f === L.minF ? 'selected' : ''}>${f}</option>`).join('')}</select> – <select id="lvMax">${[...Array(25).keys()].map((f) => `<option ${f === L.maxF ? 'selected' : ''}>${f}</option>`).join('')}</select></label>
-      <label>การวางจอ <select id="lvOri"><option value="auto">อัตโนมัติ</option><option value="landscape">แนวนอน</option><option value="portrait">แนวตั้ง</option></select></label>
-      <label class="chk"><input type="checkbox" id="lvAll"> กระพริบทุกตำแหน่งทั้งคอ</label>
-      <label>ป้ายบนจุด <select id="lvLab"><option value="degree">ขั้น (Degree)</option><option value="note">ชื่อโน้ต</option><option value="none">ไม่แสดง</option></select></label>
+    <div class="live-tools">
+      <button class="btn live-scale" data-panel="lvPicker" aria-haspopup="dialog">
+        <span id="shapeInfo" aria-live="polite"></span><span>เปลี่ยนคีย์ / สเกล ▾</span>
+      </button>
+      <button class="btn" data-panel="lvSettings" aria-haspopup="dialog">⚙ ตั้งค่า</button>
     </div>
-    ${inputPanelHTML()}
-    ${inlayPanelHTML()}
-    <div class="label">คีย์</div>
-    ${rootButtons(L.root, 'root')}
-    ${positionsHTML}
+    <div id="positions" class="pick-grid" role="group" aria-label="ตำแหน่งสเกล"></div>
     <div class="stage" id="stage">
       <div class="hud">
         <div class="hud-note"><div class="big" id="hNote">—</div><div class="sub" id="hOct">เล่นโน้ตบนกีต้าร์</div></div>
@@ -43,12 +38,35 @@ export function pageLive(S) {
         <span class="sub">สัญญาณเข้า</span><span class="meter big"><i id="lvMeter"></i><b id="lvGateMark"></b></span>
         <label>ความไว (Noise gate) <input type="range" id="lvGate" min="0" max="100" value="${gateToSlider(L.gate)}"></label>
         <span class="sub" id="lvKey"></span>
-        <span class="fs-only"><button class="btn sm" id="lvGo2">🎤</button> <button class="btn sm" id="lvFs2">✕ ออกเต็มจอ</button></span>
+        <span class="fs-only"><button class="btn sm" data-panel="lvPicker" aria-haspopup="dialog">คีย์ / สเกล</button><button class="btn sm" id="lvGo2">🎤</button> <button class="btn sm" id="lvFs2">✕ ออกเต็มจอ</button></span>
       </div>
       <div class="rotate-hint">หมุนจอเป็นแนวนอนเพื่อดูคอกีต้าร์เต็ม ๆ ↻</div>
+      <dialog class="live-sheet" id="lvPicker" aria-labelledby="lvPickerTitle">
+        <header><b id="lvPickerTitle">คีย์และสเกล</b><button class="btn primary sm" autofocus>เสร็จ</button></header>
+        <div class="sheet-content">
+          <div class="label">คีย์</div>
+          ${rootButtons(L.root, 'root')}
+          ${scaleChoicesHTML}
+        </div>
+      </dialog>
+      <dialog class="live-sheet" id="lvSettings" aria-labelledby="lvSettingsTitle">
+        <header><b id="lvSettingsTitle">ตั้งค่า Live</b><button class="btn primary sm" autofocus>เสร็จ</button></header>
+        <div class="sheet-content">
+    <div class="controls live-ctl">
+      <label>จูนสาย <select id="lvTun">${T.TUNINGS.map((t) => `<option value="${t.id}" ${t.id === L.tuning ? 'selected' : ''}>${t.name}</option>`).join('')}</select></label>
+      <label>เฟร็ต <select id="lvMin">${[...Array(25).keys()].map((f) => `<option ${f === L.minF ? 'selected' : ''}>${f}</option>`).join('')}</select> – <select id="lvMax">${[...Array(25).keys()].map((f) => `<option ${f === L.maxF ? 'selected' : ''}>${f}</option>`).join('')}</select></label>
+      <label>การวางจอ <select id="lvOri"><option value="auto">อัตโนมัติ</option><option value="landscape">แนวนอน</option><option value="portrait">แนวตั้ง</option></select></label>
+      <label class="chk"><input type="checkbox" id="lvAll"> กระพริบทุกตำแหน่งทั้งคอ</label>
+      <label>ป้ายบนจุด <select id="lvLab"><option value="note">ชื่อโน้ต</option><option value="degree">ขั้น (Degree)</option><option value="none">ไม่แสดง</option></select></label>
     </div>
-    ${scaleChoicesHTML}
-    <p class="muted">วิธีใช้: วางแท็บเล็ต/มือถือใกล้แอมป์หรือต่อออดิโออินเทอร์เฟซ กด "เริ่มฟัง" แล้วเล่นทีละโน้ต จุดที่เป็นระดับเสียงเดียวกันเป๊ะ (ออกเทฟเดียวกัน) จะสว่างขึ้นทุกตำแหน่ง — เพราะเสียงเดียวกันเล่นได้หลายสาย แอปจึงบอกไม่ได้ว่าคุณเล่นสายไหน ถ้าเลือกบ็อกซ์ จุดในบ็อกซ์จะสว่างเด่นกว่า · สีฟ้า = ในสเกล, สีส้ม = ราก, สีแดง = นอกสเกล · ตรวจจับได้ทีละโน้ต (โมโนโฟนิก) ถ้าดีดคอร์ดจะได้แค่โน้ตเดียวที่เด่นสุด · ปรับ "ความไว" ให้แถบสัญญาณตอนเงียบอยู่ต่ำกว่าขีดขาว</p>
+    ${inputPanelHTML()}
+    ${inlayPanelHTML()}
+        </div>
+      </dialog>
+    </div>
+    <details class="live-help"><summary>วิธีใช้ Live</summary>
+    <p class="muted">วางแท็บเล็ต/มือถือใกล้แอมป์หรือต่อออดิโออินเทอร์เฟซ กด "เริ่มฟัง" แล้วเล่นทีละโน้ต จุดที่เป็นระดับเสียงเดียวกันเป๊ะ (ออกเทฟเดียวกัน) จะสว่างขึ้นทุกตำแหน่ง — เพราะเสียงเดียวกันเล่นได้หลายสาย แอปจึงบอกไม่ได้ว่าคุณเล่นสายไหน ถ้าเลือกบ็อกซ์ จุดในบ็อกซ์จะสว่างเด่นกว่า · สีฟ้า = ในสเกล, สีส้ม = ราก, สีแดง = นอกสเกล · ตรวจจับได้ทีละโน้ต (โมโนโฟนิก) ถ้าดีดคอร์ดจะได้แค่โน้ตเดียวที่เด่นสุด · ปรับ "ความไว" ให้แถบสัญญาณตอนเงียบอยู่ต่ำกว่าขีดขาว</p>
+    </details>
   </section>`;
 
   let dots = new Map(), boxSet = null, pcsDeg = null, curOrient = null, drawn = { minF: 0, maxF: 24 }, plan = [];
@@ -88,11 +106,31 @@ export function pageLive(S) {
       if (boxSet) g.classList.add(boxSet.has(`${s}-${f}`) ? 'inbox' : 'outbox');
       if (f < L.minF || f > L.maxF) g.classList.add('oor');
     });
+    $('#lvPickerTitle').textContent = T.noteName(root) + ' ' + sc.en;
     $('#lvKey').innerHTML = `${fmtNote(T.noteName(root))} ${sc.name} · ${notes.map((n) => fmtNote(T.noteName(n))).join(' ')}`;
     $('#lvLab').value = L.labels; $('#lvOri').value = L.orient; $('#lvAll').checked = L.allFlash;
     saveL();
   };
   const bind = (id, fn) => ($(id).onchange = (e) => { fn(e.target.value); draw(); });
+  $$('.live-sheet').forEach(sheet => {
+    sheet.querySelector('header button').onclick = () => sheet.close();
+    sheet.onclick = e => {
+      if (e.target !== sheet) return;
+      const r = sheet.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) sheet.close();
+    };
+  });
+  $$('[data-panel]').forEach(button => {
+    button.onclick = () => {
+      const sheet = document.getElementById(button.dataset.panel);
+      if (sheet.id === 'lvPicker') {
+        const group = T.SCALE_BY_ID[L.scale].group;
+        $$('#families button').find(b => b.title === group)?.click();
+      }
+      sheet.showModal();
+      sheet.querySelector('.sheet-content').scrollTop = 0;
+    };
+  });
   bindScalePicker(L, draw);
   const keys = $$('[data-root]');
   keys.forEach(button => {

@@ -198,20 +198,84 @@ function pageChords() {
 function pageTheory() {
   const C = T.parseNote('C');
   const v = $('#view');
-  const chromatic = [...Array(13).keys()].map((i) => `<div class="nt ${[1, 3, 6, 8, 10].includes(i % 12) ? 'blk' : ''}"><b>${fmtNote(ROOT_LABEL(i % 12))}</b><span>${i}</span></div>`).join('');
-  const ivRows = T.INTERVALS.map((iv) => { const d = iv.deg.split('/')[0]; const n = T.transpose(C, d === '8' ? '8' : d); return `<tr><td>${iv.semis}</td><td><b>${iv.short}</b></td><td>${iv.th}</td><td>${iv.en}</td><td>C → ${fmtNote(T.noteName(n))}</td><td>${iv.semis} เฟร็ต</td></tr>`; }).join('');
-  const triads = ['maj', 'min', 'dim', 'aug', 'maj7', '7', 'm7', 'm7b5', 'dim7'].map((q) => { const ct = T.CHORD_BY_ID[q]; return `<tr><td><b>C${ct.sym}</b></td><td>${ct.name} (${ct.en})</td><td>${fmtDeg(ct.f)}</td><td>${T.spellChord(C, q).map((n) => fmtNote(T.noteName(n))).join(' ')}</td></tr>`; }).join('');
-  v.innerHTML = `<section class="card"><h2>ทฤษฎีพื้นฐาน <small>(Theory Basics)</small></h2>
-    <h3>1. โน้ตและครึ่งเสียง (Notes & Half steps)</h3><p>${BASICS.notes}</p><div class="notes-row chrom">${chromatic}</div><p>${BASICS.natural}</p><p>${BASICS.enharmonic}</p><p>${BASICS.guitar}</p>
-    <h3>2. ขั้นคู่ (Intervals)</h3><div class="tbl"><table class="grid"><tr><th>ครึ่งเสียง</th><th>ย่อ</th><th>ชื่อไทย</th><th>English</th><th>ตัวอย่าง</th><th>บนสายเดียว</th></tr>${ivRows}</table></div>
-    <h3>3. การสร้างสเกล (Scale construction)</h3><p>${BASICS.scaleBuild}</p>
-    <div class="tbl"><table class="grid"><tr><th>สเกล</th><th>สูตร</th><th>ระยะห่าง</th><th>ตัวอย่าง (C)</th></tr>${['ionian', 'aeolian', 'harmmin', 'melmin', 'majpent', 'minpent', 'blues'].map((id) => `<tr><td>${T.SCALE_BY_ID[id].name}</td><td>${fmtDeg(T.SCALE_BY_ID[id].f)}</td><td>${stepPattern(T.scaleSemis(id))}</td><td>${T.spellScale(C, id).map((n) => fmtNote(T.noteName(n))).join(' ')}</td></tr>`).join('')}</table></div>
-    <h3>4. การสร้างคอร์ด (Chord construction)</h3><p>${BASICS.chordBuild}</p><div class="tbl"><table class="grid"><tr><th>คอร์ด</th><th>ชนิด</th><th>สูตร</th><th>โน้ต</th></tr>${triads}</table></div><p>${BASICS.diatonic}</p>
-    <h3>5. วงจรคู่ 5 (Circle of Fifths) — แตะคีย์เพื่อดูรายละเอียด</h3><p>${BASICS.circle}</p>
-    <div class="circle-wrap"><div id="circle"></div><div id="circleInfo" class="circle-info"></div></div>
-    <h3>6. คีย์ญาติ เมเจอร์/ไมเนอร์ (Relative Major/Minor)</h3><p>${BASICS.relative}</p>
-    <div class="tbl"><table class="grid"><tr><th>เมเจอร์</th><th>ไมเนอร์ญาติ</th><th>เครื่องหมาย</th></tr>${T.circleOfFifths().map((k) => `<tr><td>${k.major.map((n) => fmtNote(T.noteName(n))).join(' / ')}</td><td>${fmtNote(T.noteName(k.minor))}m</td><td>${k.sig.sharps ? k.sig.sharps + '♯' : k.sig.flats ? k.sig.flats + '♭' : '—'}${k.major[1] ? ' / 6♭' : ''}</td></tr>`).join('')}</table></div>
+  const chapters = ['โน้ตและเฟรต','ขั้นคู่','สเกล','คอร์ด','วงจรคู่ 5','คีย์ญาติ'];
+  const chromatic = Array.from({length:13}, (_,i) =>
+    `<button data-step="${i}" aria-pressed="${i===0}"><b>${fmtNote(ROOT_LABEL(i%12))}</b><small>${i+3}</small></button>`).join('');
+  const listen = (label, notes, together=false) =>
+    `<button class="listen" data-sound="${notes.join(',')}" data-together="${together}"><span aria-hidden="true">▶</span> ${label}</button>`;
+  const ivRows = T.INTERVALS.map((iv) => { const d = iv.deg.split('/')[0]; const n = T.transpose(C, d === '8' ? '8' : d); return `<tr><td>${listen('C → '+fmtNote(T.noteName(n)),[48,48+iv.semis])}</td><td>${iv.semis}</td><td><b>${iv.short}</b></td><td>${iv.th}</td><td>${iv.en}</td><td>${iv.semis} เฟร็ต</td></tr>`; }).join('');
+  const triads = ['maj', 'min', 'dim', 'aug', 'maj7', '7', 'm7', 'm7b5', 'dim7'].map((q) => { const ct = T.CHORD_BY_ID[q]; return `<tr><td>${listen('C'+ct.sym,ct.formula.map(d=>48+T.intervalSemis(d)),true)}</td><td>${ct.name} (${ct.en})</td><td>${fmtDeg(ct.f)}</td><td>${T.spellChord(C, q).map((n) => fmtNote(T.noteName(n))).join(' ')}</td></tr>`; }).join('');
+  v.innerHTML = `<section class="card study">
+    <h2>ทฤษฎีพื้นฐาน <small>เรียนผ่านเสียงกีตาร์</small></h2>
+    <nav class="chapters" aria-label="เลือกบทเรียน">${chapters.map((name,i)=>
+      `<button data-chapter="${i}"><small>0${i+1}</small>${name}</button>`).join('')}</nav>
+    <article hidden><h3>โน้ตและครึ่งเสียง (Notes & Half steps)</h3><p>ลองเล่นสาย 5 ที่เฟรต 3 จะได้โน้ต C ขยับไปทางตัวกีตาร์หนึ่งเฟรต เสียงจะสูงขึ้นครึ่งเสียง</p>
+      <div class="note-demo">
+        <div class="demo-head"><strong id="stepReadout" aria-live="polite">C · เฟรต 3</strong>${listen('ฟัง C ถึง C', Array.from({length:13},(_,i)=>48+i))}</div>
+        <div class="note-steps" role="group" aria-label="แตะฟังโน้ตบนสาย 5">${chromatic}</div>
+        <small>แตะโน้ตเพื่อฟังเสียง · ตัวเลขคือเฟรตบนสาย 5 ในการจูนมาตรฐาน</small>
+      </div>
+      <p>${BASICS.natural}</p>
+      <details><summary>ทำไม C♯ กับ D♭ ถึงอยู่เฟรตเดียวกัน?</summary><p>${BASICS.enharmonic}</p><p>${BASICS.notes}</p><p>${BASICS.guitar}</p></details></article>
+    <article hidden><h3>ขั้นคู่ (Intervals)</h3><p>ขั้นคู่คือระยะห่างระหว่างโน้ตสองตัว ลองฟัง C → E♭ แล้วเทียบกับ C → E เสียงที่สองต่างกันเพียงเฟรตเดียว</p><div class="tbl"><table class="grid"><tr><th>แตะฟัง</th><th>ครึ่งเสียง</th><th>ย่อ</th><th>ชื่อไทย</th><th>English</th><th>บนสายเดียว</th></tr>${ivRows}</table></div></article>
+    <article hidden><h3>การสร้างสเกล (Scale construction)</h3><p>${BASICS.scaleBuild}</p>
+    <p class="study-tip">แตะชื่อสเกลเพื่อฟังจาก C ถึง C · W = 2 เฟรต และ H = 1 เฟรต</p><div class="tbl"><table class="grid"><tr><th>สเกล</th><th>สูตร</th><th>ระยะห่าง</th><th>ตัวอย่าง (C)</th></tr>${['ionian', 'aeolian', 'harmmin', 'melmin', 'majpent', 'minpent', 'blues'].map((id) => `<tr><td>${listen(T.SCALE_BY_ID[id].name,[...T.scaleSemis(id),12].map(n=>48+n))}</td><td>${fmtDeg(T.SCALE_BY_ID[id].f)}</td><td>${stepPattern(T.scaleSemis(id))}</td><td>${T.spellScale(C, id).map((n) => fmtNote(T.noteName(n))).join(' ')}</td></tr>`).join('')}</table></div></article>
+    <article hidden><h3>การสร้างคอร์ด (Chord construction)</h3><p>${BASICS.chordBuild}</p><p class="study-tip">ลองฟัง C กับ Cm สังเกตว่า E ลดลงครึ่งเสียงเป็น E♭ ส่วน C และ G อยู่ที่เดิม</p><div class="tbl"><table class="grid"><tr><th>คอร์ด</th><th>ชนิด</th><th>สูตร</th><th>โน้ต</th></tr>${triads}</table></div><p>${BASICS.diatonic}</p></article>
+    <article hidden><h3>วงจรคู่ 5 (Circle of Fifths)</h3><p>${BASICS.circle}</p>
+    <p class="study-tip">แตะวงนอกเพื่อเลือกคีย์เมเจอร์ วงในแสดงไมเนอร์ญาติ</p><div class="circle-wrap"><div id="circle"></div><div id="circleInfo" class="circle-info"></div></div></article>
+    <article hidden><h3>คีย์ญาติ เมเจอร์/ไมเนอร์ (Relative Major/Minor)</h3><p>${BASICS.relative}</p>
+    <div class="demo-head">${listen('C Major',[48,50,52,53,55,57,59,60])}${listen('A Minor',[45,47,48,50,52,53,55,57])}</div><p>ทั้งสองสเกลใช้โน้ตชุดเดียวกัน ลองฟังว่าเมื่อเปลี่ยนโน้ตเริ่มและจบ ความรู้สึกเปลี่ยนไปอย่างไร</p><div class="tbl"><table class="grid"><tr><th>เมเจอร์</th><th>ไมเนอร์ญาติ</th><th>เครื่องหมาย</th></tr>${T.circleOfFifths().map((k) => `<tr><td>${k.major.map((n) => fmtNote(T.noteName(n))).join(' / ')}</td><td>${fmtNote(T.noteName(k.minor))}m</td><td>${k.sig.sharps ? k.sig.sharps + '♯' : k.sig.flats ? k.sig.flats + '♭' : '—'}${k.major[1] ? ' / 6♭' : ''}</td></tr>`).join('')}</table></div></article>
+    <div class="study-footer"><button class="btn sm" id="prevLesson">← ก่อนหน้า</button><span></span><button class="btn sm" id="nextLesson"></button></div>
   </section>`;
+  const lessons = $$('.study article');
+  const tabs = $$('[data-chapter]');
+  const steps = $$('[data-step]');
+  let chapter = 0, timers = [], playing;
+  function stopDemo() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    playing?.classList.remove('playing');
+    playing = null;
+  }
+  function selectStep(i) {
+    steps.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+    $('#stepReadout').innerHTML = fmtNote(ROOT_LABEL(i%12)) + ' · เฟรต ' + (i+3);
+  }
+  steps.forEach((b,i)=>b.onclick=()=>{stopDemo(); selectStep(i); A.playMidi(48+i);});
+  $$('[data-sound]').forEach(b=>b.onclick=()=>{
+    const toggle = playing===b;
+    stopDemo();
+    if(toggle) return;
+    A.ac();
+    const notes = b.dataset.sound.split(',').map(Number);
+    const gap = b.dataset.together==='true' ? 28 : notes.length===2 ? 550 : 310;
+    playing = b;
+    b.classList.add('playing');
+    notes.forEach((m,i)=>timers.push(setTimeout(()=>{
+      A.playMidi(m,{dur:gap<100?1:.42,gain:.23});
+      if(chapter===0) selectStep(i);
+    },gap*i)));
+    timers.push(setTimeout(stopDemo,gap*(notes.length-1)+500));
+  });
+  function go(i) {
+    stopDemo();
+    chapter=i;
+    lessons.forEach((el,j)=>el.hidden=i!==j);
+    tabs.forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
+    $('#prevLesson').disabled=i===0;
+    $('.study-footer span').textContent=`${i+1} / ${chapters.length}`;
+    $('#nextLesson').textContent=i===5?'ไปทำแบบทดสอบ →':'ถัดไป →';
+  }
+  tabs.forEach((b,i)=>b.onclick=()=>go(i));
+  function turn(i) {
+    if(i===chapters.length) {location.hash='/quiz';return;}
+    go(i);
+    tabs[i].focus({preventScroll:true});
+    $('.chapters').scrollIntoView({block:'start'});
+  }
+  $('#prevLesson').onclick=()=>turn(chapter-1);
+  $('#nextLesson').onclick=()=>turn(chapter+1);
+  go(0);
   const cof = T.circleOfFifths();
   const R = 150, r2 = 100, cx = 175, cy = 175;
   let svg = `<svg viewBox="0 0 350 350" class="cof">`;
@@ -227,6 +291,7 @@ function pageTheory() {
   };
   $('#circle').onclick = (e) => { const g = e.target.closest('[data-i]'); if (g) show(+g.dataset.i); };
   show(0);
+  return stopDemo;
 }
 
 // ---------------- metronome widget ----------------
@@ -261,28 +326,70 @@ function bindMetronome() {
 // ---------------- page: practice guide ----------------
 function pagePractice() {
   const v = $('#view');
-  v.innerHTML = `<section class="card"><h2>วิธีซ้อม <small>(Practice Guide)</small></h2>
-    ${metronomeHTML()}
-    <h3>หลักการซ้อมที่ได้ผล</h3><ul>${PRACTICE.principles.map((x) => `<li>${x}</li>`).join('')}</ul>
-    <h3>ตารางซ้อมตามระดับ</h3><div class="levels">${PRACTICE.levels.map((l) => `<div class="lvl"><h4>${l.name} · ${l.minutes} นาที/วัน</h4><ol>${l.blocks.map(([t, d]) => `<li><b>${t}</b> — ${d}</li>`).join('')}</ol></div>`).join('')}</div>
-    <h3>การใช้เมโทรนอม & เป้าหมาย BPM</h3><ul>${PRACTICE.metronome.map((x) => `<li>${x}</li>`).join('')}</ul>
-    <h3>แบบฝึกหัดสไปเดอร์ (Spider Exercise)</h3><p>${PRACTICE.spider.desc}</p><pre class="tab">${esc(PRACTICE.spider.tab)}</pre><ul>${PRACTICE.spider.variants.map((x) => `<li>${x}</li>`).join('')}</ul><ul class="muted">${PRACTICE.spider.tips.map((x) => `<li>${x}</li>`).join('')}</ul><a class="btn" href="#/play?ex=spider">▶ เล่นตามสไปเดอร์แบบสด</a>
-    <h3>เรียนสเกลให้ทั่วคอกีต้าร์</h3><ol>${PRACTICE.neck.map((x) => `<li>${x}</li>`).join('')}</ol>
-    <h3>ฝึกหู (Ear Training)</h3><ul>${PRACTICE.ear.map((x) => `<li>${x}</li>`).join('')}</ul><a class="btn" href="#/quiz?q=earint">🎧 ไปฝึกหู</a>
+  const level = +store.get('practiceLevel',0);
+  v.innerHTML = `<section class="card"><h2>วิธีซ้อม <small>เลือกแผนตามเวลาที่มี</small></h2>
+    <div class="pick-grid routine" role="group" aria-label="แผนซ้อม">
+      ${PRACTICE.levels.map((l,i)=>`<button data-level="${i}">${l.name.split(' (')[0]}<small>${l.minutes} นาที / วัน</small></button>`).join('')}
+    </div>
+    <div class="routine-body">
+      <ol id="schedule"></ol>
+      ${metronomeHTML()}
+    </div>
+    <h3>คู่มือและแบบฝึก</h3>
+      <details class="guide"><summary>หลักการซ้อมที่ได้ผล</summary><ul>${PRACTICE.principles.map((x) => `<li>${x}</li>`).join('')}</ul></details>
+      <details class="guide"><summary>การใช้เมโทรนอม & เป้าหมาย BPM</summary><ul>${PRACTICE.metronome.map((x) => `<li>${x}</li>`).join('')}</ul></details>
+      <details class="guide"><summary>แบบฝึกหัดสไปเดอร์ (Spider Exercise)</summary><p>${PRACTICE.spider.desc}</p><pre class="tab">${esc(PRACTICE.spider.tab)}</pre><ul>${PRACTICE.spider.variants.map((x) => `<li>${x}</li>`).join('')}</ul><ul class="muted">${PRACTICE.spider.tips.map((x) => `<li>${x}</li>`).join('')}</ul><a class="btn" href="#/play?ex=spider">▶ ฝึกเล่นตามสไปเดอร์</a></details>
+      <details class="guide"><summary>เรียนสเกลให้ทั่วคอกีต้าร์</summary><ol>${PRACTICE.neck.map((x) => `<li>${x}</li>`).join('')}</ol></details>
+      <details class="guide"><summary>ฝึกหู (Ear Training)</summary><ul>${PRACTICE.ear.map((x) => `<li>${x}</li>`).join('')}</ul><a class="btn" href="#/quiz?q=earint">🎧 ไปฝึกหู</a></details>
   </section>`;
+  function showLevel(i) {
+    $$('.routine button').forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
+    $('#schedule').innerHTML = PRACTICE.levels[i].blocks.map(([time,text]) =>
+      `<li><b>${time}</b><span>${text}</span></li>`).join('');
+  }
+  $$('.routine button').forEach((b,i)=>b.onclick=()=>{
+    store.set('practiceLevel',i);
+    showLevel(i);
+  });
+  showLevel(PRACTICE.levels[level] ? level : 0);
   bindMetronome();
 }
 
 // ---------------- page: techniques ----------------
 function pageTechniques(q) {
   const v = $('#view');
-  v.innerHTML = `<section class="card"><h2>เทคนิคกีต้าร์ไฟฟ้า <small>(Techniques)</small></h2><div class="toc">${TECHNIQUES.map((t) => `<a class="chip sm" href="#/techniques?t=${t.id}">${t.name}</a>`).join('')}</div>
-  ${TECHNIQUES.map((t) => `<details class="tech" id="t-${t.id}" ${q.t === t.id ? 'open' : ''}><summary><b>${t.name}</b> <span class="muted">(${t.en})</span></summary>
+  const groups = [
+    ['การดีด',['alt','econ','sweep','hybrid','tremolo']],
+    ['การใช้นิ้ว',['hammer','pull','legato','slide','tap']],
+    ['การคุมเสียง',['bend','vibrato','palm','mute','whammy']],
+    ['ฮาร์โมนิก',['pinch','natural']],
+  ];
+  const selected = TECHNIQUES.find(t=>t.id===q.t);
+  v.innerHTML = `<section class="card"><h2>เทคนิคกีตาร์ไฟฟ้า <small>${TECHNIQUES.length} เทคนิคพร้อมแท็บ</small></h2>
+    <div class="roots technique-filter" role="group" aria-label="หมวดเทคนิค">
+      ${['ทั้งหมด',...groups.map(g=>g[0])].map((name,i)=>`<button class="chip" data-filter="${i}">${name}</button>`).join('')}
+    </div>
+    <div id="tech-list">
+    ${TECHNIQUES.map((t,i) => `<details class="tech" id="t-${t.id}" ${selected===t?'open':''}>
+      <summary><span class="lesson-number">${String(i+1).padStart(2,'0')}</span><span><b>${t.name}</b><small>${t.en}</small></span></summary>
     <p>${t.desc}</p><h4>ขั้นตอน</h4><ol>${t.steps.map((s) => `<li>${s}</li>`).join('')}</ol>
     <h4>ข้อผิดพลาดที่พบบ่อย</h4><ul class="bad">${t.mistakes.map((s) => `<li>${s}</li>`).join('')}</ul>
     <h4>แบบฝึกหัด</h4><pre class="tab">${esc(t.tab)}</pre><p>🎯 <b>ความเร็วเป้าหมาย:</b> ${t.tempo}</p></details>`).join('')}
-  <p class="muted">สัญลักษณ์แท็บ: h = แฮมเมอร์ออน, p = พูลออฟ, / \\ = สไลด์ขึ้น/ลง, b = เบนด์, r = ปล่อย (release), pb = พรีเบนด์, ~ = ไวบราโต, x = มิวท์, t = แท็ป, &lt;12&gt; = ฮาร์โมนิกธรรมชาติ, P.M. = ปาล์มมิวท์</p></section>`;
-  if (q.t) setTimeout(() => $('#t-' + q.t)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  </div><details class="guide"><summary>วิธีอ่านสัญลักษณ์แท็บ</summary><p class="muted">h = แฮมเมอร์ออน, p = พูลออฟ, / \\ = สไลด์ขึ้น/ลง, b = เบนด์, r = ปล่อย (release), pb = พรีเบนด์, ~ = ไวบราโต, x = มิวท์, t = แท็ป, &lt;12&gt; = ฮาร์โมนิกธรรมชาติ, P.M. = ปาล์มมิวท์</p></details></section>`;
+  const filters = $$('[data-filter]');
+  function filter(i) {
+    filters.forEach((b,n)=>{
+      b.classList.toggle('on',n===i);
+      b.setAttribute('aria-pressed',String(n===i));
+    });
+    TECHNIQUES.forEach(t=>{
+      $('#t-'+t.id).hidden = i>0 && !groups[i-1][1].includes(t.id);
+    });
+  }
+  filters.forEach((b,i)=>b.onclick=()=>filter(i));
+  filter(selected ? groups.findIndex(g=>g[1].includes(selected.id))+1 : 0);
+  if (selected) $('#t-'+selected.id).scrollIntoView({block:'start'});
+
 }
 
 // ---------------- page: live play-along ----------------
@@ -290,7 +397,7 @@ function pagePlay(q) {
   const v = $('#view');
   const st = { ex: q.ex && P.EX_BY_ID[q.ex] ? q.ex : 'pent', key: q.key != null ? +q.key : 9, box: 0, pos: q.pos != null ? +q.pos : 1, prog: 'I-V-vi-IV', bpm: 70, loop: true, demo: true, mic: null, running: false };
   st.bpm = P.EX_BY_ID[st.ex].bpm;
-  v.innerHTML = `<section class="card"><h2>แบบฝึกหัดเล่นตามสด <small>(Live Play-along)</small></h2>
+  v.innerHTML = `<section class="card"><h2>ฝึกเล่นตาม <small>(Live Play-along)</small></h2>
     <div class="controls">
       <label>แบบฝึกหัด <select id="ex">${P.EXERCISES.map((e) => `<option value="${e.id}" ${e.id === st.ex ? 'selected' : ''}>[${e.cat}] ${e.name}</option>`).join('')}</select></label>
       <label id="o-key">คีย์ <select id="key">${[...Array(12).keys()].map((p) => `<option value="${p}" ${p === st.key ? 'selected' : ''}>${ROOT_LABEL(p)}</option>`).join('')}</select></label>
@@ -402,8 +509,11 @@ function pageQuiz(q) {
   const v = $('#view');
   const st = { type: q.q && P.QUIZZES.some((x) => x.id === q.q) ? q.q : 'fretnote', n: 10, i: 0, score: 0, t0: 0, cur: null, picked: new Set(), answered: false, r: null, timer: 0 };
   v.innerHTML = `<section class="card"><h2>บททดสอบ <small>(Quizzes)</small></h2>
-    <div class="quiz-types">${P.QUIZZES.map((x) => `<button class="qt" data-q="${x.id}"><b>${x.name}</b><span>${x.desc}</span></button>`).join('')}</div>
-    <div id="qbox"></div></section>
+    <div id="quizMenu"><p class="muted">เลือกหัวข้อเพื่อเริ่มจับเวลา · 10 ข้อต่อชุด</p>
+    <div class="quiz-types">${P.QUIZZES.map((x,i) => `<button class="qt" data-q="${x.id}"><small class="lesson-number">0${i+1}</small><b>${x.name}</b><span>${x.desc}</span></button>`).join('')}</div>
+    </div>
+    <div id="quizRun" hidden><div class="quiz-heading"><b id="quizTitle"></b><button id="leaveQuiz" class="btn sm">เปลี่ยนหัวข้อ</button></div>
+    <div id="qbox"></div></div></section>
     <section class="card"><h3>ประวัติคะแนน</h3><div id="qhist"></div></section>`;
   const hist = () => { const h = store.get('quizHistory', []); $('#qhist').innerHTML = h.length ? `<div class="tbl"><table class="grid"><tr><th>วันที่</th><th>บททดสอบ</th><th>คะแนน</th><th>เวลา</th></tr>${h.slice(0, 20).map((x) => `<tr><td>${new Date(x.date).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${P.QUIZZES.find((qq) => qq.id === x.type)?.name}</td><td><b>${x.score}/${x.total}</b></td><td>${x.secs} วิ</td></tr>`).join('')}</table></div>` : '<p class="muted">ยังไม่มีประวัติ</p>'; };
   const begin = () => { st.i = 0; st.score = 0; st.t0 = Date.now(); st.r = T.rng(Date.now() & 0xffffffff); clearInterval(st.timer); st.timer = setInterval(() => { const el = $('#qtime'); if (el) el.textContent = Math.round((Date.now() - st.t0) / 1000) + ' วิ'; }, 500); next(); };
@@ -415,7 +525,7 @@ function pageQuiz(q) {
     if (c.type === 'fretnote') { const marks = new Map([[`${c.s}-${c.f}`, { label: '?', cls: 'target' }]]); body = `<div class="fb-wrap">${fretboardSVG({ tuning: T.STD, marks, maxFret: 12 })}</div>`; }
     if (c.type === 'findnote') body = `<div class="fb-wrap" id="qfb"></div><button class="btn primary" id="qcheck">ตรวจคำตอบ</button>`;
     if (c.type === 'earint' || c.type === 'earchord') body = `<div class="controls"><button class="btn" id="qplay">🔊 ฟังอีกครั้ง</button>${c.type === 'earint' ? '<button class="btn" id="qplayH">🔊 เล่นพร้อมกัน</button>' : ''}</div>`;
-    $('#qbox').innerHTML = `<div class="qhead"><span>ข้อ ${st.i + 1}/${st.n}</span><span>คะแนน ${st.score}</span><span id="qtime">0 วิ</span></div><div class="qprompt">${fmtNote(c.prompt)}</div>${body}${c.options ? `<div class="opts">${c.options.map((o) => `<button class="opt" data-o="${esc(o)}">${fmtDeg(fmtNote(o))}</button>`).join('')}</div>` : ''}<div id="qfeed"></div>`;
+    $('#qbox').innerHTML = `<div class="qhead"><span>ข้อ ${st.i + 1}/${st.n}</span><span>คะแนน ${st.score}</span><span id="qtime">0 วิ</span></div><progress aria-label="ข้อปัจจุบัน" value="${st.i+1}" max="${st.n}"></progress><div class="qprompt">${fmtNote(c.prompt)}</div>${body}${c.options ? `<div class="opts">${c.options.map((o) => `<button class="opt" data-o="${esc(o)}">${fmtDeg(fmtNote(o))}</button>`).join('')}</div>` : ''}<div id="qfeed"></div>`;
     if (c.type === 'findnote') drawFind();
     if (c.type === 'earint' || c.type === 'earchord') { const play = () => { if (c.type === 'earint') { const t = A.ac().currentTime + 0.05; A.playMidi(c.midis[0], { when: t, dur: 0.8 }); A.playMidi(c.midis[1], { when: t + 0.8, dur: 1 }); } else A.playChord(c.midis, { strum: 0.04 }); }; $('#qplay').onclick = play; if ($('#qplayH')) $('#qplayH').onclick = () => A.playChord(c.midis, { strum: 0 }); play(); }
     $$('.opt').forEach((b) => (b.onclick = () => answer(b.dataset.o === c.answer, b)));
@@ -448,9 +558,24 @@ function pageQuiz(q) {
     $('#qbox').innerHTML = `<div class="result"><div class="big">${st.score}/${st.n}</div><p>ใช้เวลา ${secs} วินาที · ${st.score >= 9 ? 'ยอดเยี่ยม! 🔥' : st.score >= 7 ? 'ดีมาก ฝึกต่ออีกนิด 👍' : 'ลองทบทวนแล้วทำใหม่อีกครั้ง 💪'}</p><button class="btn primary" id="again">ทำอีกครั้ง</button></div>`;
     $('#again').onclick = begin; hist();
   };
-  const selType = (t) => { st.type = t; $$('.qt').forEach((b) => b.classList.toggle('on', b.dataset.q === t)); begin(); };
-  $$('.qt').forEach((b) => (b.onclick = () => selType(b.dataset.q)));
-  hist(); selType(st.type);
+  function selType(type) {
+    st.type = type;
+    $('#quizTitle').textContent = P.QUIZZES.find(x=>x.id===type).name;
+    $('#quizMenu').hidden = true;
+    $('#quizRun').hidden = false;
+    begin();
+    v.scrollIntoView({block:'start'});
+  }
+  $('#leaveQuiz').onclick = () => {
+    clearInterval(st.timer);
+    $('#quizRun').hidden = true;
+    $('#qbox').replaceChildren();
+    $('#quizMenu').hidden = false;
+    $$('.qt').find(b=>b.dataset.q===st.type).focus();
+  };
+  $$('.qt').forEach(b=>b.onclick=()=>selType(b.dataset.q));
+  hist();
+  if(q.q===st.type) selType(st.type);
   return () => clearInterval(st.timer);
 }
 
@@ -465,15 +590,27 @@ function pageHomework() {
     const n = plan.items.filter((it) => checks[it.id]).length;
     const streak = P.computeStreak(hw.done, today);
     const days = [...Array(14).keys()].map((k) => { const d = new Date(); d.setDate(d.getDate() - (13 - k)); const key = P.dateKey(d); const c = hw.checks[key] ? Object.values(hw.checks[key]).filter(Boolean).length : 0; return `<div class="day ${hw.done.includes(key) ? 'full' : c ? 'part' : ''}" title="${key}"><span>${d.getDate()}</span></div>`; }).join('');
-    v.innerHTML = `<section class="card"><h2>การบ้านวันนี้ <small>(Daily Homework)</small></h2>
-      <p class="muted">วันที่ ${new Date().toLocaleDateString('th-TH', { dateStyle: 'full' })} — แผนเดียวกันตลอดทั้งวัน (สร้างจากวันที่ + ระดับ + เวลา)</p>
-      <div class="controls"><label>ระดับ <select id="hl">${P.LEVELS.map((l) => `<option value="${l.id}" ${l.id === hw.level ? 'selected' : ''}>${l.name}</option>`).join('')}</select></label>
-      <label>เวลา <select id="hm">${[20, 30, 45, 60].map((m) => `<option ${m === hw.minutes ? 'selected' : ''}>${m}</option>`).join('')}</select> นาที</label></div>
-      <div class="hw-top"><div class="streak">🔥 <b>${streak}</b> วันติด</div><div class="prog-bar"><i style="width:${(n / plan.items.length) * 100}%"></i></div><div>${n}/${plan.items.length}</div></div>
+    const left = plan.items.filter(it=>!checks[it.id]);
+    const minutes = left.reduce((sum,it)=>sum+it.minutes,0);
+    v.innerHTML = `<section class="card"><h2>การบ้านวันนี้ <small>${new Date().toLocaleDateString('th-TH',{dateStyle:'long'})}</small></h2>
+      <div class="hw-summary">
+        <div><b>${n} / ${plan.items.length} แบบฝึก</b><span>${left.length?'เหลือ '+minutes+' นาที':'ครบทุกแบบฝึกแล้ว'}</span><span>ซ้อมต่อเนื่อง ${streak} วัน</span></div>
+        <progress aria-label="การบ้านที่เสร็จแล้ว" value="${n}" max="${plan.items.length}"></progress>
+        ${left.length?`<a class="btn primary" href="${left[0].link}">${n?'ซ้อมต่อ':'เริ่มซ้อม'} · ${fmtNote(left[0].title)} →</a>`:'<b>เยี่ยมมาก วันนี้ซ้อมครบตามแผนแล้ว</b>'}
+      </div>
+      <div class="plan-options">
+        <div><div class="label">ระดับ</div><div class="roots">${P.LEVELS.map(l=>`<button data-level="${l.id}" class="chip ${l.id===hw.level?'on':''}" aria-pressed="${l.id===hw.level}">${l.name}</button>`).join('')}</div></div>
+        <div><div class="label">เวลาซ้อม (นาที)</div><div class="roots">${[20,30,45,60].map(m=>`<button data-minutes="${m}" class="chip ${m===hw.minutes?'on':''}" aria-pressed="${m===hw.minutes}">${m}</button>`).join('')}</div></div>
+      </div>
+      <p class="muted">ติ๊กเมื่อซ้อมจบแต่ละข้อ ระบบจะบันทึกไว้ในเครื่องนี้</p>
       <div class="hw">${plan.items.map((it) => `<label class="hw-item ${checks[it.id] ? 'done' : ''}"><input type="checkbox" data-id="${it.id}" ${checks[it.id] ? 'checked' : ''}><div><div class="hw-cat">${it.cat} · ${it.minutes} นาที</div><b>${fmtNote(it.title)}</b><div class="muted">${fmtNote(it.detail)}</div><a href="${it.link}" class="hw-go">ไปที่แบบฝึก →</a></div></label>`).join('')}</div>
       <h3>14 วันที่ผ่านมา</h3><div class="days">${days}</div><p class="muted">สีเต็ม = ทำครบ · สีจาง = ทำบางส่วน · ข้อมูลเก็บในเครื่องนี้ (localStorage)</p></section>`;
-    $('#hl').onchange = (e) => { hw.level = e.target.value; store.set('hw', hw); draw(); };
-    $('#hm').onchange = (e) => { hw.minutes = +e.target.value; store.set('hw', hw); draw(); };
+    $$('.plan-options button').forEach(b=>b.onclick=()=>{
+      if (b.dataset.level) hw.level=b.dataset.level;
+      else hw.minutes=+b.dataset.minutes;
+      store.set('hw',hw);
+      draw();
+    });
     $$('.hw input[type=checkbox]').forEach((cb) => (cb.onchange = () => {
       hw.checks[today] = hw.checks[today] || {}; hw.checks[today][cb.dataset.id] = cb.checked;
       const all = plan.items.every((it) => hw.checks[today][it.id]);
@@ -487,7 +624,7 @@ function pageHomework() {
 // ---------------- router ----------------
 const ROUTES = {
   '': ['เฟรตบอร์ด & สเกล', pageScales], live: ['โหมด Live', () => pageLive(S)], scales: ['เฟรตบอร์ด & สเกล', pageScales], keys: ['คอร์ดในคีย์', pageKeys], chords: ['คลังคอร์ด', pageChords], theory: ['ทฤษฎีพื้นฐาน', pageTheory],
-  practice: ['วิธีซ้อม', pagePractice], techniques: ['เทคนิค', pageTechniques], play: ['เล่นตามสด', pagePlay], quiz: ['บททดสอบ', pageQuiz], homework: ['การบ้านวันนี้', pageHomework],
+  practice: ['วิธีซ้อม', pagePractice], techniques: ['เทคนิค', pageTechniques], play: ['ฝึกเล่นตาม', pagePlay], quiz: ['บททดสอบ', pageQuiz], homework: ['การบ้านวันนี้', pageHomework],
 };
 function route() {
   const h = location.hash.replace(/^#\/?/, '');

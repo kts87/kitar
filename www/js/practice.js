@@ -260,7 +260,7 @@ export function generateHomework(date, level = 'beginner', minutes = 30) {
     { cat: 'วอร์มอัพ', ...warm },
     { cat: 'เทคนิค', title: `เทคนิค: ${TECHNIQUES.find((t) => t.id === techId).name} (${TECHNIQUES.find((t) => t.id === techId).en})`, techId, detail: 'อ่านวิธีทำ แล้วเล่นแบบฝึกหัดในหน้าเทคนิค ตามความเร็วเป้าหมาย', link: `#/techniques?t=${techId}` },
     { cat: 'สเกล', ...scaleItem },
-    { cat: 'เล่นตามสด', title: `เล่นตาม: ${EX_BY_ID[ex].name}`, detail: `คีย์ ${keyName} ที่ ${bpm()} BPM เป้าหมายความแม่น ≥ ${level === 'beginner' ? 70 : level === 'intermediate' ? 80 : 90}%`, link: `#/play?ex=${ex}&key=${keyPc}` },
+    { cat: 'ฝึกเล่นตาม', title: `ฝึกเล่นตาม · ${EX_BY_ID[ex].name}`, detail: `คีย์ ${keyName} ที่ ${bpm()} BPM เป้าหมายความแม่น ≥ ${level === 'beginner' ? 70 : level === 'intermediate' ? 80 : 90}%`, link: `#/play?ex=${ex}&key=${keyPc}` },
     { cat: 'บททดสอบ', title: `ควิซ: ${QUIZZES.find((q) => q.id === quiz).name}`, detail: 'ทำ 10 ข้อ ให้ได้ ≥ 8 คะแนน', link: `#/quiz?q=${quiz}` },
   ].map((it, i) => ({ ...it, minutes: mins[i], id: `${date}-${i}` }));
   return { date, level, minutes, keyPc, items };

@@ -264,7 +264,7 @@ for (const lv of ['beginner', 'intermediate', 'advanced']) for (const m of [20, 
   eq(a, b, `homework deterministic ${lv} ${m}`);
   eq(a.items.reduce((s, x) => s + x.minutes, 0), m, `homework total minutes ${lv} ${m}`);
   ok(a.items.every((x) => x.minutes >= 3), 'each item ≥ 3 min');
-  eq(a.items.map((x) => x.cat), ['วอร์มอัพ', 'เทคนิค', 'สเกล', 'เล่นตามสด', 'บททดสอบ'], 'homework mix');
+  eq(a.items.map((x) => x.cat), ['วอร์มอัพ', 'เทคนิค', 'สเกล', 'ฝึกเล่นตาม', 'บททดสอบ'], 'homework mix');
   ok(a.items.every((x) => x.title && x.link.startsWith('#/')), 'items have links');
 }
 ok(JSON.stringify(P.generateHomework('2026-10-23', 'beginner', 30)) !== JSON.stringify(P.generateHomework('2026-10-24', 'beginner', 30)), 'different day → different homework');
