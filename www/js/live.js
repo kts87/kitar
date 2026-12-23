@@ -8,6 +8,68 @@ import { liveRange, resolveOrient } from './layout.js';
 import { inputPanelHTML, bindInputPanel } from './inputui.js';
 
 
+function bindLiveMetro() {
+  const metro = new A.Metronome();
+  const saved = store.get('liveMetro', {});
+  const bpm = $('#lvBpm'), meter = $('#lvMeter'), start = $('#lvMetroStart');
+  const mute = $('#lvMute'), pulses = $('#lvPulses');
+  const save = () => store.set('liveMetro', { bpm:metro.bpm, beats:metro.beats, muted:metro.muted });
+  function tempo(n) {
+    metro.bpm = Math.min(300, Math.max(30, Math.round(n || metro.bpm)));
+    bpm.value = metro.bpm;
+    save();
+  }
+  function drawMeter() {
+    metro.beats = +meter.value;
+    pulses.innerHTML = Array.from({length:metro.beats},()=>'<i></i>').join('');
+    save();
+  }
+  function setMute(value) {
+    metro.muted = value;
+    mute.setAttribute('aria-pressed', String(value));
+    mute.textContent = value ? '🔇 เงียบ' : '🔊 เสียง';
+    save();
+  }
+  metro.onBeat = beat => {
+    Array.from(pulses.children).forEach((el,i)=>el.classList.toggle('active',i===beat));
+  };
+  function stop() {
+    metro.stop();
+    metro.onBeat(-1);
+    start.textContent = '▶ เมโทรนอม';
+    start.setAttribute('aria-pressed','false');
+  }
+  start.onclick = () => {
+    if (metro.running) return stop();
+    metro.start();
+    start.textContent = '■ หยุดจังหวะ';
+    start.setAttribute('aria-pressed','true');
+  };
+  bpm.onchange = () => tempo(+bpm.value);
+  bpm.onkeydown = e => { if(e.key==='Enter') bpm.blur(); };
+  $('#lvSlower').onclick = () => tempo(metro.bpm-1);
+  $('#lvFaster').onclick = () => tempo(metro.bpm+1);
+  mute.onclick = () => setMute(!metro.muted);
+  meter.onchange = () => {
+    drawMeter();
+    metro.count = 0;
+  };
+  let taps = [];
+  $('#lvTap').onclick = () => {
+    const now = performance.now();
+    if (now - taps.at(-1) > 2100) taps = [];
+    taps.push(now);
+    taps = taps.slice(-5);
+    if (taps.length>1) tempo(60000*(taps.length-1)/(now-taps[0]));
+  };
+  meter.value = String(saved.beats || 4);
+  if (!meter.value) meter.value = '4';
+  tempo(saved.bpm);
+  drawMeter();
+  setMute(!!saved.muted);
+  return stop;
+}
+
 export function pageLive(S) {
   const L = Object.assign({ root: S.root ?? 9, scale: S.scale ?? 'minpent', tuning: S.tuning ?? 'std', pos: -1, minF: 0, maxF: 24, labels: 'note', gate: 0.005, orient: 'auto', allFlash: true, flats: S.flats }, store.get('live', {}));
   if (!('allFlash' in store.get('live', {})) && L.gate > 0.005) L.gate = 0.005; // migrate older, stricter default gate
@@ -24,6 +86,22 @@ export function pageLive(S) {
     </div>
     <div id="positions" class="pick-grid" role="group" aria-label="ตำแหน่งสเกล"></div>
     <div class="stage" id="stage">
+      <div class="live-metro" role="group" aria-label="เมโทรนอม">
+        <button class="btn sm" id="lvMetroStart" aria-pressed="false">▶ เมโทรนอม</button>
+        <div class="live-tempo">
+          <button class="btn sm" id="lvSlower" aria-label="ลด 1 BPM">−</button>
+          <label><input id="lvBpm" type="number" inputmode="numeric" min="30" max="300"> BPM</label>
+          <button class="btn sm" id="lvFaster" aria-label="เพิ่ม 1 BPM">+</button>
+        </div>
+        <div class="live-rhythm">
+          <button class="btn sm" id="lvTap" title="แตะตามจังหวะเพื่อตั้งความเร็ว">Tap</button>
+          <select id="lvMeter" aria-label="อัตราจังหวะ">
+            ${[2,3,4,5,6,7,12].map(n=>`<option value="${n}">${n}/${n<6?4:8}</option>`).join('')}
+          </select>
+          <button class="btn sm" id="lvMute" aria-label="ปิดเสียงเมโทรนอม"></button>
+          <span id="lvPulses" aria-hidden="true"></span>
+        </div>
+      </div>
       <div class="hud">
         <div class="hud-note"><div class="big" id="hNote">—</div><div class="sub" id="hOct">เล่นโน้ตบนกีต้าร์</div></div>
         <div class="hud-tuner"><svg viewBox="0 0 120 64" class="tuner"><path d="M10 60 A50 50 0 0 1 110 60" class="tarc"/><line x1="60" y1="10" x2="60" y2="18" class="ttick"/><line id="needle" x1="60" y1="60" x2="60" y2="16" class="tneedle"/><circle cx="60" cy="60" r="4" class="thub"/></svg><div class="sub" id="hCents">±0¢</div></div>
@@ -65,6 +143,7 @@ export function pageLive(S) {
       </dialog>
     </div>
     <details class="live-help"><summary>วิธีใช้ Live</summary>
+      <p>กด ▶ เมโทรนอม เพื่อเริ่มนับจังหวะ ตั้งความเร็ว 30–300 BPM หรือแตะ Tap ตามจังหวะอย่างน้อยสองครั้ง ไฟสีส้มคือจังหวะแรกของห้อง ใน 6/8, 7/8 และ 12/8 หนึ่งคลิกเท่ากับโน้ตเขบ็ตหนึ่งชั้น ถ้าไมค์รับเสียงคลิก ให้ใช้หูฟังหรือปิดเสียงเมโทรนอมแล้วดูไฟแทน</p>
     <p class="muted">วางแท็บเล็ต/มือถือใกล้แอมป์หรือต่อออดิโออินเทอร์เฟซ กด "เริ่มฟัง" แล้วเล่นทีละโน้ต จุดที่เป็นระดับเสียงเดียวกันเป๊ะ (ออกเทฟเดียวกัน) จะสว่างขึ้นทุกตำแหน่ง — เพราะเสียงเดียวกันเล่นได้หลายสาย แอปจึงบอกไม่ได้ว่าคุณเล่นสายไหน ถ้าเลือกบ็อกซ์ จุดในบ็อกซ์จะสว่างเด่นกว่า · สีฟ้า = ในสเกล, สีส้ม = ราก, สีแดง = นอกสเกล · ตรวจจับได้ทีละโน้ต (โมโนโฟนิก) ถ้าดีดคอร์ดจะได้แค่โน้ตเดียวที่เด่นสุด · ปรับ "ความไว" ให้แถบสัญญาณตอนเงียบอยู่ต่ำกว่าขีดขาว</p>
     </details>
   </section>`;
@@ -252,6 +331,7 @@ export function pageLive(S) {
     raf = requestAnimationFrame(loop);
   };
   const keepAwake = async () => { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wake = await navigator.wakeLock.request('screen'); } catch {} };
+  const stopMetro = bindLiveMetro();
   const onVis = () => { if (mic && document.visibilityState === 'visible') keepAwake(); };
   document.addEventListener('visibilitychange', onVis);
   const stop = () => { cancelAnimationFrame(raf); if (mic) mic.stop(); mic = null; clearLit(); if (wake) { wake.release().catch(() => {}); wake = null; } $('#lvGo').textContent = '🎤 เริ่มฟัง'; $('#lvGo').classList.add('primary'); $('#lvGo2').textContent = '🎤 เริ่มฟัง'; };
@@ -280,7 +360,7 @@ export function pageLive(S) {
   const unbindIn = bindInputPanel(v, { getMic: () => mic, restart: async () => { stop(); await $('#lvGo').onclick(); } });
   draw(); gateMark();
   window.__liveTest = { onNote, light, L, draw }; // used by automated headless checks
-  return () => { stop(); unbindIn(); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('resize', onResize); document.removeEventListener('fullscreenchange', onResize); delete window.__liveTest; };
+  return () => { stopMetro(); stop(); unbindIn(); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('resize', onResize); document.removeEventListener('fullscreenchange', onResize); delete window.__liveTest; };
 }
 // gate slider is logarithmic: 0 → 0.001 RMS, 100 → 0.1 RMS
 function sliderToGate(x) { return 0.001 * Math.pow(100, x / 100); }

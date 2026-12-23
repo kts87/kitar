@@ -54,7 +54,7 @@ export function click(when, accent) {
 
 // Lookahead metronome scheduler
 export class Metronome {
-  constructor() { this.bpm = 80; this.beats = 4; this.sub = 1; this.running = false; this.onBeat = null; this.queue = []; this.accentOn = true; }
+  constructor() { this.muted = false; this.bpm = 80; this.beats = 4; this.sub = 1; this.running = false; this.onBeat = null; this.queue = []; this.accentOn = true; }
   start() {
     const c = ac(); this.running = true; this.next = c.currentTime + 0.08; this.count = 0;
     this.timer = setInterval(() => this.tick(), 25); this.raf();
@@ -65,8 +65,10 @@ export class Metronome {
     while (this.next < c.currentTime + 0.12) {
       const pulse = this.count % (this.beats * this.sub);
       const isBeat = pulse % this.sub === 0;
-      if (isBeat) click(this.next, this.accentOn && pulse === 0);
-      else subClick(this.next);
+      if (!this.muted) {
+        if (isBeat) click(this.next, this.accentOn && pulse === 0);
+        else subClick(this.next);
+      }
       this.queue.push({ t: this.next, beat: Math.floor(pulse / this.sub), isBeat });
       this.next += 60 / this.bpm / this.sub; this.count++;
     }
