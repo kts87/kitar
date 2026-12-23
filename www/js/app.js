@@ -1,3 +1,5 @@
+import { bindGrips } from './gripPanel.js';
+import { strokes } from './grip.js';
 import { rootButtons, scaleChoicesHTML, positionsHTML, bindScalePicker, renderPositions } from './scalePicker.js';
 import * as T from './theory.js';
 import * as P from './practice.js';
@@ -19,7 +21,8 @@ const ROOT_LABEL = (p) => ([1, 3, 6, 8, 10].includes(p) ? `${T.pcName(p)}/${T.pc
 const tuningOptions = () => T.TUNINGS.map((t) => `<option value="${t.id}" ${t.id === S.tuning ? 'selected' : ''}>${t.name}</option>`).join('');
 const stepPattern = (semis) => semis.map((x, i) => (i + 1 < semis.length ? semis[i + 1] : 12) - x).map((d) => ({ 1: 'H', 2: 'W', 3: 'W+H', 4: '2W' }[d] || d)).join(' – ');
 const chordName = (root, q) => fmtNote(T.noteName(root) + T.CHORD_BY_ID[q].sym);
-function playVoicing(frets) { A.playChord(frets.map((f, i) => (f == null ? null : T.STD[i] + f)).filter((x) => x != null)); }
+function playVoicing(frets) { A.playChord(strokes(frets).map(n => n.midi)); }
+
 function playScale(notes) { const c = A.ac(); const t = c.currentTime + 0.05; notes.forEach((m, i) => A.playMidi(m, { when: t + i * 0.28, dur: 0.5 })); }
 
 function bindFretClicks(el) {
@@ -164,7 +167,10 @@ function pageChords() {
     <div class="label">ชนิดคอร์ด</div><div class="roots">${types.map((c) => `<button class="chip" data-ct="${c.id}">${c.sym || 'maj'}</button>`).join('')}</div>
     <div id="chordOut"></div>
     <p class="muted">ทุกรูปคอร์ดถูกตรวจด้วยโปรแกรม: โน้ตที่ได้จากการกดต้องตรงกับชุดโน้ตของคอร์ด และโน้ตเบสต้องเป็นราก (จูนมาตรฐาน) · E-shape = รากอยู่สาย 6, A-shape = รากอยู่สาย 5 · ● สีส้ม = ราก</p></section>`;
+  let closeGrip;
   const draw = () => {
+    closeGrip?.();
+
     $$('[data-croot]').forEach((b) => b.classList.toggle('on', +b.dataset.croot === S.chordRoot));
     $$('[data-ct]').forEach((b) => b.classList.toggle('on', b.dataset.ct === S.chordType));
     const ct = T.CHORD_BY_ID[S.chordType];
@@ -174,13 +180,18 @@ function pageChords() {
     const vs = T.voicingsFor(S.chordRoot, S.chordType);
     $('#chordOut').innerHTML = `<h3>${chordName(root, S.chordType)} <small>${ct.name} (${ct.en})</small></h3>
       <table class="kv"><tr><th>สูตร</th><td>${fmtDeg(ct.f)}</td></tr><tr><th>โน้ต</th><td>${notes.map((n, i) => `<b>${fmtNote(T.noteName(n))}</b> <span class="muted">(${fmtDeg(ct.formula[i])})</span>`).join(' · ')}</td></tr></table>
-      <div class="diagrams">${vs.map((vv, i) => { const labels = vv.frets.map((f, k) => (f == null ? '' : T.pcName(T.STD[k] + f, S.flats))); return `<div class="diag" data-i="${i}">${chordDiagramSVG(vv.frets, { title: chordName(root, S.chordType), rootPc: S.chordRoot, labels: spellLabels(vv.frets, notes), barre: vv.barre })}<div class="dname">${vv.name}</div><div class="frets">${vv.frets.map((f) => (f == null ? 'x' : f)).join(' ')}</div><span class="ok">✓ ตรวจแล้ว</span></div>`; }).join('') || '<p>ไม่มีรูปคอร์ด</p>'}</div>`;
-    $$('.diag').forEach((d) => (d.onclick = () => playVoicing(vs[+d.dataset.i].frets)));
+      <div class="diagrams">${vs.map((vv, i) => { const labels = vv.frets.map((f, k) => (f == null ? '' : T.pcName(T.STD[k] + f, S.flats))); return `<div class="diag" data-i="${i}">${chordDiagramSVG(vv.frets, { title: chordName(root, S.chordType), rootPc: S.chordRoot, labels: spellLabels(vv.frets, notes), barre: vv.barre })}<div class="dname">${vv.name}</div><div class="frets">${vv.frets.map((f) => (f == null ? 'x' : f)).join(' ')}</div></div>`; }).join('') || '<p>ไม่มีรูปคอร์ด</p>'}</div>`;
+    closeGrip = bindGrips($('#chordOut'), vs);
+    $$('.diag').forEach(d => d.onclick = () => {
+      closeGrip();
+      playVoicing(vs[+d.dataset.i].frets);
+    });
   };
   function spellLabels(frets, notes) { return frets.map((f, i) => { if (f == null) return ''; const p = T.mod(T.STD[i] + f, 12); const n = notes.find((x) => T.notePc(x) === p); return n ? T.noteName(n) : '?'; }); }
   v.querySelectorAll('.roots')[0].onclick = (e) => { const b = e.target.closest('[data-croot]'); if (!b) return; S.chordRoot = +b.dataset.croot; save(); draw(); };
   v.querySelectorAll('.roots')[1].onclick = (e) => { const b = e.target.closest('[data-ct]'); if (!b) return; S.chordType = b.dataset.ct; save(); draw(); };
   draw();
+  return () => closeGrip?.();
 }
 
 // ---------------- page: theory basics ----------------

@@ -10,6 +10,32 @@ const ok = (cond, msg) => { if (cond) pass++; else { fail++; fails.push(msg); } 
 const eq = (a, b, msg) => ok(JSON.stringify(a) === JSON.stringify(b), `${msg}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);
 const sect = (n) => console.log('▸ ' + n);
 const N = T.noteName, pn = T.parseNote;
+import { findGrip, grips, strokes } from '../www/js/grip.js';
+sect('Chord hand and playback');
+const libraryShapes = new Set(T.CHORD_TYPES.filter(t=>!t.hidden).flatMap(t=>
+  Array.from({length:12},(_,root)=>T.voicingsFor(root,t.id).map(v=>JSON.stringify(v.frets))).flat()));
+eq(grips.length,21,'supported hand shapes');
+for (const g of grips) {
+  ok(libraryShapes.has(JSON.stringify(g.frets)),g.name+' appears in chord library');
+  eq(findGrip(g.frets).name,g.name,'unique hand pose');
+  eq(g.fingers.length,6,'six finger assignments');
+  const pressed = new Map();
+  g.frets.forEach((f,i)=>{
+    const k=g.fingers[i];
+    if (!f) return eq(k,f,'open or muted string');
+    ok(Number.isInteger(k) && k>=1 && k<=4,'valid finger');
+    if (pressed.has(k)) eq(f,pressed.get(k),'barre stays on one fret');
+    pressed.set(k,f);
+  });
+}
+for (const [root,midis,fingers] of [[0,[48,52,55,60,64],[null,3,2,0,1,0]],[5,[41,48,53,57,60,65],[1,3,4,2,1,1]]]) {
+  const { frets } = T.voicingsFor(root,'maj')[0];
+  eq(findGrip(frets).fingers,fingers,'finger map');
+  eq(strokes(frets).map(n=>n.midi),midis,'downstroke pitches');
+  eq(strokes(frets,'up').map(n=>n.midi),[...midis].reverse(),'upstroke pitches');
+  eq(strokes(frets,'slow').map(n=>n.string),midis.map((_,i)=>midis.length-i),'physical strings');
+}
+ok(!findGrip(T.voicingsFor(0,'maj')[1].frets),'higher C uses diagram only');
 
 sect('Fretboard (standard tuning)');
 const std = T.STD;

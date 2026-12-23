@@ -217,3 +217,29 @@ html{scroll-padding-top:100px}
   #view .roots:has([data-root],[data-key],[data-croot]){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
   #view .roots :is([data-root],[data-key],[data-croot]){padding:4px 0;font-size:clamp(.68rem,3vw,.88rem)}
 }
+
+.grip-open{display:block;margin:10px auto 0}
+.grip-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.grip-body{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:center}
+.hand-scene{position:relative;overflow:hidden;background:radial-gradient(ellipse,#263246,#090e18);border-radius:14px}
+.hand-scene canvas{display:block;width:100%;aspect-ratio:1.55;height:auto;touch-action:none;cursor:grab}
+.pressure input{accent-color:var(--acc);max-width:36vw}
+.grip-strings{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.grip-strings button{background:#161f30;color:var(--tx);border:1px solid #384762;border-radius:9px;padding:8px 0;display:grid;gap:4px;cursor:pointer;font:inherit;font-size:clamp(11px,1.2vw,15px)}
+.grip-strings small{font-size:.94em;color:inherit}
+.grip-strings b{font-size:1.45em}
+.grip-strings button:disabled{opacity:.55;cursor:default}
+.grip .lit{background:var(--acc);color:#111}
+@media(max-width:900px){.grip-body{grid-template-columns:minmax(0,1fr);gap:0}.grip.card.inner{padding:9px}.grip h4{margin:0}}
+.string-guide{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;margin:12px 0;font-size:.88rem}
+.string-guide label{cursor:pointer;color:var(--tx);min-height:38px}
+.string-guide input{appearance:none;width:38px;height:22px;border-radius:16px;background:#535968;cursor:pointer;margin:0;padding:3px}
+.string-guide input:checked{background:#1585cc}
+.string-guide input:before{content:'';display:block;border-radius:50%;width:16px;height:16px;background:white}
+.string-guide input:checked:before{transform:translateX(16px)}
+.grip-strings button:disabled{opacity:1}
+.guided .skip{color:#ff7283}
+.guided .play{color:#64cbff}
+.guided .grip-strings button{background:#0b293e;color:#a6e1ff;border-color:#229de5}
+.guided .grip-strings button:disabled{background:#36161f;color:#ff99a6;border-color:#fa5167}
+.guided .grip-strings button.lit{box-shadow:inset 0 0 0 2px var(--acc);color:white}

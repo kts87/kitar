@@ -151,3 +151,36 @@ export class Mic {
   stop() { if (this.stream) this.stream.getTracks().forEach((t) => t.stop()); try { this.mon?.disconnect(); this.src?.disconnect(); } catch {} this.on = false; ACTIVE.delete(this); }
 }
 export const activeMics = () => [...ACTIVE];
+
+// One independent playback session per chord viewer.
+export function soundStrings(events, highlight = () => {}) {
+  const c = ac();
+  const voices = events.map(e => ({ ...e, ...pluckBuffer(e.midi) }));
+  const start = c.currentTime + 0.025;
+  const bus = c.createGain();
+  bus.gain.value = voices.length > 1 ? 0.15 : 0.36;
+  bus.connect(c.destination);
+  const timers = [];
+  const sources = voices.map(({ string, buf, rate, delay = 0 }) => {
+    const t = start + delay;
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = rate;
+    const tone = c.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.setValueAtTime(6200 - string * 420, t);
+    tone.frequency.exponentialRampToValueAtTime(2300 - string * 190, t + 0.55);
+    const gain = c.createGain();
+    gain.gain.setValueAtTime(1, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 2.35);
+    src.connect(tone).connect(gain).connect(bus);
+    src.start(t);
+    timers.push(setTimeout(() => highlight(string), (t - c.currentTime) * 1000));
+    return src;
+  });
+  return () => {
+    timers.forEach(clearTimeout);
+    bus.gain.setTargetAtTime(0, c.currentTime, 0.006);
+    sources.forEach(src => src.stop(c.currentTime + 0.03));
+  };
+}
