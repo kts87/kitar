@@ -1,0 +1,18 @@
+# --- backup ignore rules ---
+node_modules/
+.wrangler/
+dist/
+build/
+.cache/
+.vite/
+.parcel-cache/
+.env
+.env.*
+.dev.vars
+*.db
+*.sqlite
+*-wal
+*-shm
+*.pem
+*.key
+!.env.example

@@ -1,0 +1,2 @@
+{ "name": "guitar-theory-app", "private": true, "type": "module",
+  "scripts": { "test": "node test/test.mjs", "serve": "python3 -m http.server 8080 -d www", "deploy": "wrangler deploy" } }
