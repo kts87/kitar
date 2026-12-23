@@ -1,4 +1,4 @@
-# ทฤษฎีกีต้าร์ไฟฟ้า (guitar-theory)
+# ทฤษฎีกีต้าร์ไฟฟ้า KITAR
 Static SPA (plain ES modules, no build) in `www/`. Live: [เปิด KITAR](https://kitar.vasperklaye.workers.dev/)
 
 [แผนพัฒนาเสียงกีตาร์และมือ 3D ในคลังคอร์ด](ROADMAP.md)
