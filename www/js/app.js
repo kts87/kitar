@@ -1,3 +1,4 @@
+import { rootButtons, scaleChoicesHTML, positionsHTML, bindScalePicker, renderPositions } from './scalePicker.js';
 import * as T from './theory.js';
 import * as P from './practice.js';
 import { SCALE_INFO, TECHNIQUES, PRACTICE, BASICS, FUNCTION_DESC } from './content.js';
@@ -14,7 +15,6 @@ const metro = new A.Metronome();
 let cleanup = null;
 
 const ROOT_LABEL = (p) => ([1, 3, 6, 8, 10].includes(p) ? `${T.pcName(p)}/${T.pcName(p, true)}` : T.pcName(p));
-const rootButtons = (sel, attr) => `<div class="roots">${[...Array(12).keys()].map((p) => `<button class="chip ${p === sel ? 'on' : ''}" data-${attr}="${p}">${fmtNote(ROOT_LABEL(p))}</button>`).join('')}</div>`;
 
 const tuningOptions = () => T.TUNINGS.map((t) => `<option value="${t.id}" ${t.id === S.tuning ? 'selected' : ''}>${t.name}</option>`).join('');
 const stepPattern = (semis) => semis.map((x, i) => (i + 1 < semis.length ? semis[i + 1] : 12) - x).map((d) => ({ 1: 'H', 2: 'W', 3: 'W+H', 4: '2W' }[d] || d)).join(' – ');
@@ -42,12 +42,9 @@ function pageScales(q) {
       <div class="seg" id="lab"><button data-v="name">ชื่อโน้ต</button><button data-v="degree">ขั้น (Degree)</button></div>
       <div class="seg" id="mode"><button data-v="all">แสดงทุกโน้ต</button><button data-v="scale">เฉพาะสเกล</button></div>
     </div>
-    <div class="label" id="shapeInfo" aria-live="polite"></div>
-    <div id="positions" class="pick-grid" role="group" aria-label="ตำแหน่งสเกล"></div>
+    ${positionsHTML}
     <div class="fb-wrap" id="fb"></div>
-    <div class="label">หมวดสเกล</div>
-    <div class="roots" id="families" role="group" aria-label="หมวดสเกล"></div>
-    <div class="pick-grid" id="scaleChoices" role="group" aria-label="เลือกสเกล"></div>
+    ${scaleChoicesHTML}
     <div class="controls">
       <button class="btn" id="playScale">▶ ฟังสเกล</button>
     </div>
@@ -59,39 +56,13 @@ function pageScales(q) {
     <div id="scaleInfo"></div>
   </section>`;
   $$('#acc button').forEach((b) => b.classList.toggle('on', +b.dataset.v === +S.flats));
-  const families = [...new Set(T.SCALES.map(sc => sc.group))];
-  const familyNames = ['เมเจอร์ & โหมด', 'Pentatonic & Blues', 'Harmonic Minor', 'Melodic Minor', 'สมมาตร'];
-  $('#families').innerHTML = families.map((group, i) =>
-    `<button class="chip" title="${group}" data-family="${i}">${familyNames[i] || group}</button>`).join('');
-  const showFamily = group => {
-    $$('[data-family]').forEach(b => {
-      const selected = families[b.dataset.family] === group;
-      b.classList.toggle('on', selected);
-      b.setAttribute('aria-pressed', String(selected));
-    });
-    $('#scaleChoices').innerHTML = T.SCALES.filter(sc => sc.group === group).map(sc =>
-      `<button data-scale-id="${sc.id}" aria-pressed="${sc.id === S.scale}">${sc.en}<small>${sc.name}</small></button>`).join('');
-  };
-  showFamily(T.SCALE_BY_ID[S.scale].group);
-  $$('[data-family]').forEach(b => b.onclick = () => showFamily(families[b.dataset.family]));
   const draw = () => {
     const tuning = tun(), sc = T.SCALE_BY_ID[S.scale];
     const root = T.bestRoot(S.root, S.scale, S.flats);
     const notes = T.spellScale(root, S.scale, S.flats);
     const pcs = notes.map(T.notePc);
     const positions = T.scalePositions(tuning, S.root, S.scale);
-    const pent = ['minpent', 'majpent'].includes(S.scale);
-    if (!positions[S.pos]) S.pos = -1;
-    const frets = positions[S.pos]?.notes.map(n => n.f);
-    const range = frets ? ` · เฟรต ${Math.min(...frets)}–${Math.max(...frets)}` : '';
-    $('#shapeInfo').innerHTML = fmtNote(T.noteName(root)) + ' ' + sc.en + range;
-    const title = pent ? 'Shape' : sc.boxParent ? 'Box' : sc.formula.length === 7 ? '3NPS' : 'ช่วง';
-    $('#positions').innerHTML = `<button data-shape="-1" aria-pressed="${S.pos === -1}">ทั้งคอ</button>` +
-      positions.map((pos, i) => {
-        const fs = pos.notes.map(n => n.f);
-        const detail = pent || sc.formula.length === 7 ? 'ขั้น ' + fmtDeg(sc.formula[i]) : 'เฟรต ' + Math.min(...fs) + '–' + Math.max(...fs);
-        return `<button data-shape="${i}" aria-pressed="${S.pos === i}">${title} ${i + 1}<small>${detail}</small></button>`;
-      }).join('');
+    renderPositions(S, root, sc, positions);
     const marks = new Map();
     const inPos = S.pos >= 0 && positions[S.pos] ? new Set(positions[S.pos].notes.map((n) => `${n.s}-${n.f}`)) : null;
     for (let s = 1; s <= 6; s++) for (let f = 0; f <= T.MAX_FRET; f++) {
@@ -143,25 +114,11 @@ function pageScales(q) {
   $('#acc').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; S.flats = b.dataset.v === '1'; $$('#acc button').forEach((x) => x.classList.toggle('on', x === b)); save(); draw(); };
   $('#lab').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; S.labels = b.dataset.v; save(); draw(); };
   $('#mode').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; S.showAll = b.dataset.v === 'all'; if (S.showAll) S.pos = -1; save(); draw(); };
-  $('#scaleChoices').onclick = e => {
-    const button = e.target.closest('[data-scale-id]');
-    if (!button || S.scale === button.dataset.scaleId) return;
-    S.scale = button.dataset.scaleId;
-    S.pos = -1;
+  bindScalePicker(S, change => {
     S.showAll = false;
-    $$('#scaleChoices button').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
-    save();
+    if (change === 'scale') save();
     draw();
-    $('#shapeInfo').scrollIntoView({ block: 'center' });
-  };
-  $('#positions').onclick = e => {
-    const button = e.target.closest('[data-shape]');
-    if (!button) return;
-    S.pos = +button.dataset.shape;
-    S.showAll = false;
-    draw();
-    $('#positions [aria-pressed="true"]').focus({ preventScroll: true });
-  };
+  });
   v.querySelector('[data-root]').parentElement.onclick = (e) => { const b = e.target.closest('[data-root]'); if (!b) return; S.root = +b.dataset.root; save(); draw(); };
   bindFretClicks($('#fb'));
   draw();
