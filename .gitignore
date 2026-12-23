@@ -16,3 +16,8 @@ build/
 *.pem
 *.key
 !.env.example
+
+# Generated browser screenshots
+/shots/*.png
+/screenshot.png
+/screenshot-live.png
