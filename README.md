@@ -1,5 +1,5 @@
 # ทฤษฎีกีต้าร์ไฟฟ้า (guitar-theory)
-Static SPA (plain ES modules, no build) in `www/`. Live: https://guitar-theory.sumrej87.workers.dev
+Static SPA (plain ES modules, no build) in `www/`. Live: [เปิด KITAR](https://kitar.vasperklaye.workers.dev/)
 - `www/js/theory.js` – engine (notes, intervals, scales, chords, voicings, positions) generated from interval formulas
 - `www/js/practice.js` – YIN pitch detection, Karplus-Strong synth core, play-along exercises, quiz generators, daily homework
 - `www/js/content.js` – Thai text · `app.js`/`ui.js`/`audio.js` – UI + Web Audio
